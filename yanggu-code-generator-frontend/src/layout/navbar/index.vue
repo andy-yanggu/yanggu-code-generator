@@ -6,6 +6,8 @@
 			<el-space :size="15">
 				<!-- 折叠按钮 -->
 				<toggle-collapse v-if="systemSettingStore.toolbar.isOpenMenuCollapseButton"></toggle-collapse>
+				<!-- 刷新当前页 -->
+				<refresh-current-page v-if="systemSettingStore.toolbar.isOpenRefreshPage"></refresh-current-page>
 				<!-- 面包屑 -->
 				<breadcrumb v-if="systemSettingStore.toolbar.isOpenBreadcrumb"></breadcrumb>
 			</el-space>
@@ -14,8 +16,6 @@
 			<el-space :size="15">
 				<!-- 菜单搜索 -->
 				<menu-search v-if="systemSettingStore.toolbar.isOpenMenuSearch"></menu-search>
-				<!-- 刷新当前页 -->
-				<refresh-current-page v-if="systemSettingStore.toolbar.isOpenRefreshPage"></refresh-current-page>
 				<!-- 切换布局大小	-->
 				<layout-size v-if="systemSettingStore.toolbar.isOpenLayoutSetting"></layout-size>
 				<!-- 全屏按钮 -->

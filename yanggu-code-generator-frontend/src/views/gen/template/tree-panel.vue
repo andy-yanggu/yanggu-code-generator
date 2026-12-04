@@ -465,6 +465,12 @@ defineExpose({
 	color: var(--el-color-primary);
 }
 
+/* 选中节点（is-current）：EP 的 highlight-current 只改背景色，图标与文字的淡蓝在这里补。
+   svg-icon 走 fill: currentColor，改父级 color 即可同步；edit-icon 有自身 color 规则不受影响 */
+:deep(.el-tree-node.is-current .custom-tree-node) {
+	color: var(--el-color-primary);
+}
+
 /* 两种容器：tab 和 tree node 都可以挂红点 */
 :deep(.el-badge__content.is-fixed.is-dot) {
 	right: 0;

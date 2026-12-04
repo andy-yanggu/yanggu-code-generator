@@ -538,6 +538,12 @@ defineExpose({
 	gap: 5px;
 }
 
+/* 选中节点（is-current）：EP 的 highlight-current 只改背景色，图标与文字的蓝色在这里补（与模板树 tree-panel 同口径）。
+   svg-icon 走 fill: currentColor，改父级 color 即可同步；子节点在 .el-tree-node__children 里，选择器不会外溢 */
+:deep(.el-tree-node.is-current .custom-tree-node) {
+	color: var(--el-color-primary);
+}
+
 /* 覆盖 Element Plus 默认样式 */
 :deep(.full-screen-mode) {
 	position: fixed;
