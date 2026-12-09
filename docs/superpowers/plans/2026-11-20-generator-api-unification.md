@@ -1,12 +1,18 @@
 # 代码生成接口统一化重构实施计划
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:
+> executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 将 10 个按类型散落的生成端点收敛为 6 个统一端点（GeneratorQuery + ProjectFilter 组合入参 + ProductGenerator 策略路由），修复表/枚举假批量与枚举批量传参两个缺陷，前端 API 层同步类型化重写。
+**Goal:** 将 10 个按类型散落的生成端点收敛为 6 个统一端点（GeneratorQuery + ProjectFilter 组合入参 + ProductGenerator
+策略路由），修复表/枚举假批量与枚举批量传参两个缺陷，前端 API 层同步类型化重写。
 
-**Architecture:** 后端在已拆分的 support 协作类（PreviewBuilder/DataModelBuilder/DownloadHandler/PreviewTreeBuilder/TemplatePathResolver）之上增加 ProductGenerator 策略层，GeneratorServiceImpl 退化为 EnumMap 薄路由；6 端点全 POST（@RequestBody 原生绑定嵌套 ProjectFilter），前端重写 api/gen/generator.ts 并改造 7 处调用点，downloadFile 扩展 method 参数支持 POST blob 下载（默认 GET 保 common export）。
+**Architecture:** 后端在已拆分的 support
+协作类（PreviewBuilder/DataModelBuilder/DownloadHandler/PreviewTreeBuilder/TemplatePathResolver）之上增加 ProductGenerator
+策略层，GeneratorServiceImpl 退化为 EnumMap 薄路由；6 端点全 POST（@RequestBody 原生绑定嵌套 ProjectFilter），前端重写
+api/gen/generator.ts 并改造 7 处调用点，downloadFile 扩展 method 参数支持 POST blob 下载（默认 GET 保 common export）。
 
-**Tech Stack:** Spring Boot 4.1 / MyBatis-Plus / hutool v7 / knife4j-next / JUnit5 + Mockito（spring-boot-starter-test 已在 pom L99）；Vue3 + TS + Element Plus + axios/qs。
+**Tech Stack:** Spring Boot 4.1 / MyBatis-Plus / hutool v7 / knife4j-next / JUnit5 + Mockito（spring-boot-starter-test 已在
+pom L99）；Vue3 + TS + Element Plus + axios/qs。
 
 **Spec:** `docs/superpowers/specs/2026-11-20-generator-api-unification-design.md`（已确认，含 ProjectFilter 组合修订）
 
@@ -15,7 +21,9 @@
 - 模型类（ProjectModel/TableModel/EnumModel 等）**一字段不动**（DB 中 .ftl 模板正文依赖变量名）。
 - `TemplateTestQuery` 与 `/template/test` 端点契约不变；错误码 700（表达式 false）语义不变。
 - 所有 commit 步骤执行前必须获得用户明确同意（项目规则：未经同意不改代码、不提交）。
-- 后端启动一律 Debug 模式：`xdebug_start_debugger_session(configurationName=CodeGeneratorApplication)`；启动前先向用户确认 IDEA 面板无运行实例；验证读 `logs/code-generator-info.log` 出现 `Started CodeGeneratorApplication`；禁止 netstat/taskkill 绕过。
+- 后端启动一律 Debug 模式：`xdebug_start_debugger_session(configurationName=CodeGeneratorApplication)`；启动前先向用户确认
+  IDEA 面板无运行实例；验证读 `logs/code-generator-info.log` 出现 `Started CodeGeneratorApplication`；禁止
+  netstat/taskkill 绕过。
 - 前端 ESLint func-style：一律函数表达式，禁止 function 声明。
 - 旧端点直接删除无双轨；前后端必须成对交付/回滚。
 - 空结果行为保持现状：zip 空抛"待写入数据为空"、local 空 warn 跳过、downloadSingle 空 getFirst 抛 NoSuchElementException。
@@ -26,12 +34,16 @@
 ### Task 1: 基线提交（上一会话拆分成果隔离）
 
 **Files:**
-- Commit: `yanggu-code-generator-backend/src/main/java/com/yanggu/code/generator/service/impl/GeneratorServiceImpl.java`（已修改）
+
+- Commit: `yanggu-code-generator-backend/src/main/java/com/yanggu/code/generator/service/impl/GeneratorServiceImpl.java`
+  （已修改）
 - Commit: `yanggu-code-generator-backend/src/main/java/com/yanggu/code/generator/service/support/`（5 个新文件）
-- Commit: `docs/superpowers/specs/2026-11-20-generator-api-unification-design.md`、`docs/superpowers/plans/2026-11-20-generator-api-unification.md`
+- Commit: `docs/superpowers/specs/2026-11-20-generator-api-unification-design.md`、
+  `docs/superpowers/plans/2026-11-20-generator-api-unification.md`
 - 排除: `yanggu-code-generator-frontend/yanggu-code-generator-frontend.iml`（IDE 产物，不提交）
 
 **Interfaces:**
+
 - Consumes: 无
 - Produces: 干净基线 commit，后续任务在其上叠加
 
@@ -54,13 +66,17 @@ git commit -m "refactor: 拆分 GeneratorServiceImpl 为 support 协作类并归
 ### Task 2: GeneratorQuery + ProjectFilter + 校验（TDD）
 
 **Files:**
+
 - Create: `yanggu-code-generator-backend/src/main/java/com/yanggu/code/generator/domain/query/GeneratorQuery.java`
 - Create: `yanggu-code-generator-backend/src/main/java/com/yanggu/code/generator/domain/query/ProjectFilter.java`
-- Test: `yanggu-code-generator-backend/src/test/java/com/yanggu/code/generator/domain/query/GeneratorQueryTest.java`（src/test 目录首次创建）
+- Test: `yanggu-code-generator-backend/src/test/java/com/yanggu/code/generator/domain/query/GeneratorQueryTest.java`
+  （src/test 目录首次创建）
 
 **Interfaces:**
+
 - Consumes: `TemplateGroupTypeEnum`（PROJECT=0/TABLE=1/ENUM=2）、`BusinessException(String)`、`EnumUtil.getBy`、`CollUtil`
-- Produces: `GeneratorQuery`（getProductType/getProductIds/getTemplateIds/getProjectFilter，Lombok @Data）、`void validate(boolean singleMode)`、`ProjectFilter`（getTableIds/getEnumIds/getTableTemplateIds/getEnumTemplateIds）
+- Produces: `GeneratorQuery`（getProductType/getProductIds/getTemplateIds/getProjectFilter，Lombok @Data）、
+  `void validate(boolean singleMode)`、`ProjectFilter`（getTableIds/getEnumIds/getTableTemplateIds/getEnumTemplateIds）
 
 - [ ] **Step 1: 写失败测试**
 
@@ -246,14 +262,21 @@ git commit -m "feat: 新增统一生成查询 GeneratorQuery/ProjectFilter 及�
 ### Task 3: PreviewBuilder/DataModelBuilder 签名调整（行为不变，编译绿）
 
 **Files:**
+
 - Modify: `yanggu-code-generator-backend/src/main/java/com/yanggu/code/generator/service/support/PreviewBuilder.java`
 - Modify: `yanggu-code-generator-backend/src/main/java/com/yanggu/code/generator/service/support/DataModelBuilder.java`
-- Modify: `yanggu-code-generator-backend/src/main/java/com/yanggu/code/generator/service/support/DownloadHandler.java`（仅类注释）
-- Modify: `yanggu-code-generator-backend/src/main/java/com/yanggu/code/generator/service/impl/GeneratorServiceImpl.java`（适配新签名，旧端点暂留）
+- Modify: `yanggu-code-generator-backend/src/main/java/com/yanggu/code/generator/service/support/DownloadHandler.java`
+  （仅类注释）
+- Modify: `yanggu-code-generator-backend/src/main/java/com/yanggu/code/generator/service/impl/GeneratorServiceImpl.java`
+  （适配新签名，旧端点暂留）
 
 **Interfaces:**
+
 - Consumes: Task 2 的 `GeneratorQuery`/`ProjectFilter`
-- Produces: `PreviewBuilder.tablePreview(Long tableId, List<Long> templateIds)`、`PreviewBuilder.enumPreview(Long enumId, List<Long> templateIds)`、`PreviewBuilder.buildProjectPreview(GeneratorQuery query)`（均不再 throws Exception）、`DataModelBuilder.resolveDatasource(ProjectEntity)`；Task 4/5 依赖这些签名
+- Produces: `PreviewBuilder.tablePreview(Long tableId, List<Long> templateIds)`、
+  `PreviewBuilder.enumPreview(Long enumId, List<Long> templateIds)`、
+  `PreviewBuilder.buildProjectPreview(GeneratorQuery query)`（均不再 throws Exception）、
+  `DataModelBuilder.resolveDatasource(ProjectEntity)`；Task 4/5 依赖这些签名
 
 - [ ] **Step 1: PreviewBuilder 改三个方法签名**
 
@@ -300,7 +323,10 @@ public List<TemplateContentVO> buildProjectPreview(GeneratorQuery query) {
 }
 ```
 
-同步：`tableListPreview` 内部改调 `tablePreview(table.getId(), tableTemplateIdList)`（删除 GeneratorTableQuery 构造）；删除 `resolveDatasource` 方法（移入 DataModelBuilder）；删除三个旧 Query 的 import；`projectPreview` 内 `resolveDatasource(project)` 改调 `dataModelBuilder.resolveDatasource(project)`；去掉 `buildProjectPreview`/`projectPreview` 的 `throws Exception`。
+同步：`tableListPreview` 内部改调 `tablePreview(table.getId(), tableTemplateIdList)`（删除 GeneratorTableQuery 构造）；删除
+`resolveDatasource` 方法（移入 DataModelBuilder）；删除三个旧 Query 的 import；`projectPreview` 内
+`resolveDatasource(project)` 改调 `dataModelBuilder.resolveDatasource(project)`；去掉 `buildProjectPreview`/
+`projectPreview` 的 `throws Exception`。
 
 - [ ] **Step 2: renderGroupTemplates 的 peek 改 map**
 
@@ -340,7 +366,9 @@ public DatasourceEntity resolveDatasource(ProjectEntity project) {
 
 - [ ] **Step 5: GeneratorServiceImpl 适配（过渡，旧端点保留）**
 
-所有 `previewBuilder.tablePreview(tableQuery)` 改 `previewBuilder.tablePreview(tableQuery.getTableIdList().getFirst(), tableQuery.getTemplateIdList())`；`enumPreview` 同理；`buildProjectPreview(projectQuery)` 处临时构造 GeneratorQuery 适配：
+所有 `previewBuilder.tablePreview(tableQuery)` 改
+`previewBuilder.tablePreview(tableQuery.getTableIdList().getFirst(), tableQuery.getTemplateIdList())`；`enumPreview` 同理；
+`buildProjectPreview(projectQuery)` 处临时构造 GeneratorQuery 适配：
 
 ```java
 private GeneratorQuery toGeneratorQuery(GeneratorProjectQuery projectQuery) {
@@ -358,7 +386,8 @@ private GeneratorQuery toGeneratorQuery(GeneratorProjectQuery projectQuery) {
 }
 ```
 
-`templateTest` 中 `previewBuilder.resolveDatasource(project)` 改 `dataModelBuilder.resolveDatasource(project)`。此过渡方法与旧端点在 Task 5 删除。
+`templateTest` 中 `previewBuilder.resolveDatasource(project)` 改 `dataModelBuilder.resolveDatasource(project)`
+。此过渡方法与旧端点在 Task 5 删除。
 
 - [ ] **Step 6: 编译验证**
 
@@ -377,15 +406,21 @@ git commit -m "refactor: PreviewBuilder 改单产物签名并接入 GeneratorQue
 ### Task 4: ProductGenerator 策略层（TDD）
 
 **Files:**
+
 - Create: `yanggu-code-generator-backend/src/main/java/com/yanggu/code/generator/service/support/ProductGenerator.java`
 - Create: `yanggu-code-generator-backend/src/main/java/com/yanggu/code/generator/service/support/ProjectGenerator.java`
 - Create: `yanggu-code-generator-backend/src/main/java/com/yanggu/code/generator/service/support/TableGenerator.java`
 - Create: `yanggu-code-generator-backend/src/main/java/com/yanggu/code/generator/service/support/EnumGenerator.java`
-- Test: `yanggu-code-generator-backend/src/test/java/com/yanggu/code/generator/service/support/ProductGeneratorTest.java`
+- Test:
+  `yanggu-code-generator-backend/src/test/java/com/yanggu/code/generator/service/support/ProductGeneratorTest.java`
 
 **Interfaces:**
-- Consumes: Task 3 的 `PreviewBuilder.tablePreview(Long, List<Long>)` / `enumPreview(Long, List<Long>)` / `buildProjectPreview(GeneratorQuery)`；`TableService.listByIds`、`EnumService.listByIds`、`ProjectService.getById`
-- Produces: `ProductGenerator { TemplateGroupTypeEnum type(); List<TemplateContentVO> generate(GeneratorQuery query); String artifactName(GeneratorQuery query); }`，三个 @Component 实现；Task 5 以 `List<ProductGenerator>` 注入
+
+- Consumes: Task 3 的 `PreviewBuilder.tablePreview(Long, List<Long>)` / `enumPreview(Long, List<Long>)` /
+  `buildProjectPreview(GeneratorQuery)`；`TableService.listByIds`、`EnumService.listByIds`、`ProjectService.getById`
+- Produces:
+  `ProductGenerator { TemplateGroupTypeEnum type(); List<TemplateContentVO> generate(GeneratorQuery query); String artifactName(GeneratorQuery query); }`
+  ，三个 @Component 实现；Task 5 以 `List<ProductGenerator>` 注入
 
 - [ ] **Step 1: 写失败测试（Mockito 验证真批量循环与命名）**
 
@@ -683,14 +718,22 @@ git commit -m "feat: ProductGenerator 策略层，表/枚举真批量生成与 z
 ### Task 5: Service/Controller 统一切换（全 POST）+ 旧类删除
 
 **Files:**
+
 - Modify: `yanggu-code-generator-backend/src/main/java/com/yanggu/code/generator/service/GeneratorService.java`（整体重写）
-- Modify: `yanggu-code-generator-backend/src/main/java/com/yanggu/code/generator/service/impl/GeneratorServiceImpl.java`（整体重写）
-- Modify: `yanggu-code-generator-backend/src/main/java/com/yanggu/code/generator/controller/GeneratorController.java`（整体重写）
-- Delete: `domain/query/CodePreviewQuery.java`、`domain/query/CodeSingleGeneratorQuery.java`、`domain/query/GeneratorProjectQuery.java`、`domain/query/GeneratorTableQuery.java`、`domain/query/GeneratorEnumQuery.java`、`enums/GeneratorProductTypeEnum.java`（均在 `yanggu-code-generator-backend/src/main/java/com/yanggu/code/generator/` 下，用 DeleteFile 工具删除）
+- Modify: `yanggu-code-generator-backend/src/main/java/com/yanggu/code/generator/service/impl/GeneratorServiceImpl.java`
+  （整体重写）
+- Modify: `yanggu-code-generator-backend/src/main/java/com/yanggu/code/generator/controller/GeneratorController.java`
+  （整体重写）
+- Delete: `domain/query/CodePreviewQuery.java`、`domain/query/CodeSingleGeneratorQuery.java`、
+  `domain/query/GeneratorProjectQuery.java`、`domain/query/GeneratorTableQuery.java`、
+  `domain/query/GeneratorEnumQuery.java`、`enums/GeneratorProductTypeEnum.java`（均在
+  `yanggu-code-generator-backend/src/main/java/com/yanggu/code/generator/` 下，用 DeleteFile 工具删除）
 
 **Interfaces:**
+
 - Consumes: Task 2 `GeneratorQuery.validate(boolean)`；Task 4 `ProductGenerator` 三实现
-- Produces: 6 个全 POST 端点（前端 Task 6/7 依赖）：`POST /gen/generator/preview`、`POST /downloadZip`、`POST /downloadLocal`、`POST /downloadSingle`、`POST /singleLocal`、`POST /template/test`（不变），入参均 `@RequestBody`
+- Produces: 6 个全 POST 端点（前端 Task 6/7 依赖）：`POST /gen/generator/preview`、`POST /downloadZip`、
+  `POST /downloadLocal`、`POST /downloadSingle`、`POST /singleLocal`、`POST /template/test`（不变），入参均 `@RequestBody`
 
 - [ ] **Step 1: 重写 GeneratorService 接口**
 
@@ -747,7 +790,7 @@ import com.yanggu.code.generator.service.support.DataModelBuilder;
 import com.yanggu.code.generator.service.support.DownloadHandler;
 import com.yanggu.code.generator.service.support.PreviewBuilder;
 import com.yanggu.code.generator.service.support.PreviewTreeBuilder;
-import com.yanggu.code.generator.service.support.ProductGenerator;
+import com.yanggu.code.generator.service.ProductGenerator;
 import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -844,7 +887,8 @@ public class GeneratorServiceImpl implements GeneratorService {
                     dataModelBuilder.buildTableDataModel(tableService.getById(templateTestQuery.getTestId()), project));
             case ENUM -> renderForTest(templateGroup, templateVO,
                     dataModelBuilder.buildEnumDataModel(enumService.getById(templateTestQuery.getTestId()), project));
-            default -> throw new IllegalArgumentException("Invalid template group type: " + templateTestQuery.getTemplateGroupType());
+            default ->
+                    throw new IllegalArgumentException("Invalid template group type: " + templateTestQuery.getTemplateGroupType());
         };
     }
 
@@ -963,49 +1007,53 @@ git commit -m "feat: 生成接口统一为 6 个全 POST 端点，删除按类�
 ### Task 6: 前端类型 + API 层重写 + downloadFile 扩展 POST
 
 **Files:**
+
 - Create: `yanggu-code-generator-frontend/src/types/api/gen/generator.ts`
 - Modify: `yanggu-code-generator-frontend/src/types/api/gen/index.ts`（追加 re-export）
 - Modify: `yanggu-code-generator-frontend/src/api/gen/generator.ts`（整体重写）
 - Modify: `yanggu-code-generator-frontend/src/utils/request.ts:207-245`（downloadFile 扩展 method 参数）
 
 **Interfaces:**
+
 - Consumes: Task 5 的 6 个 POST 端点
-- Produces: `GeneratorQuery`/`ProjectFilter`/`ProjectGeneratorQuery`/`TemplateTestQuery` TS 类型；`genGeneratorApi.{preview, downloadZip, downloadLocal, downloadSingle, singleLocal, templateTest}`；`downloadFile(url, params?, noErrorMessage?, method?)`（Task 7 依赖）
+- Produces: `GeneratorQuery`/`ProjectFilter`/`ProjectGeneratorQuery`/`TemplateTestQuery` TS 类型；
+  `genGeneratorApi.{preview, downloadZip, downloadLocal, downloadSingle, singleLocal, templateTest}`；
+  `downloadFile(url, params?, noErrorMessage?, method?)`（Task 7 依赖）
 
 - [ ] **Step 1: 新建类型文件**
 
 ```typescript
 export interface ProjectFilter {
-	tableIds?: number[]
-	enumIds?: number[]
-	tableTemplateIds?: number[]
-	enumTemplateIds?: number[]
+    tableIds?: number[]
+    enumIds?: number[]
+    tableTemplateIds?: number[]
+    enumTemplateIds?: number[]
 }
 
 export interface GeneratorQuery {
-	// 产物类型：0项目 1表 2枚举
-	productType: number
-	// 产物ID列表：项目=[projectId]，表=tableIds，枚举=enumIds
-	productIds: number[]
-	// 模板ID列表，空=全量；PROJECT 时指项目级模板
-	templateIds?: number[]
-	// 项目子产物过滤，仅 productType=0 时允许携带
-	projectFilter?: ProjectFilter
+    // 产物类型：0项目 1表 2枚举
+    productType: number
+    // 产物ID列表：项目=[projectId]，表=tableIds，枚举=enumIds
+    productIds: number[]
+    // 模板ID列表，空=全量；PROJECT 时指项目级模板
+    templateIds?: number[]
+    // 项目子产物过滤，仅 productType=0 时允许携带
+    projectFilter?: ProjectFilter
 }
 
 // 项目向导专用：projectFilter 必填约束
 export interface ProjectGeneratorQuery extends GeneratorQuery {
-	productType: 0
-	projectFilter: ProjectFilter
+    productType: 0
+    projectFilter: ProjectFilter
 }
 
 export interface TemplateTestQuery {
-	projectId: number | string
-	templateGroupId: number
-	templateGroupType: number
-	templateId: number
-	templateContent: string
-	testId: number
+    projectId: number | string
+    templateGroupId: number
+    templateGroupType: number
+    templateId: number
+    templateContent: string
+    testId: number
 }
 ```
 
@@ -1017,14 +1065,14 @@ export interface TemplateTestQuery {
 
 ```typescript
 export const downloadFile = (url: string, params?: any, noErrorMessage = false, method: 'get' | 'post' = 'get'): Promise<void> => {
-	return new Promise((resolve, reject) => {
-		const request =
-			method === 'post'
-				? service.post(url, params, { responseType: 'blob', noErrorMessage })
-				: service.get(url, { responseType: 'blob', params, noErrorMessage })
-		request
-			.then(response => {
-				// ……原有 contentDisposition 解析与 a[download] 逻辑保持不动……
+    return new Promise((resolve, reject) => {
+        const request =
+            method === 'post'
+                ? service.post(url, params, {responseType: 'blob', noErrorMessage})
+                : service.get(url, {responseType: 'blob', params, noErrorMessage})
+        request
+            .then(response => {
+// ……原有 contentDisposition 解析与 a[download] 逻辑保持不动……
 ```
 
 默认 'get' 保住 common export（后端 /export 为 @GetMapping）。paramsSerializer 不动。
@@ -1032,38 +1080,38 @@ export const downloadFile = (url: string, params?: any, noErrorMessage = false, 
 - [ ] **Step 3: 重写 api/gen/generator.ts**
 
 ```typescript
-import { downloadFile, service } from '@/utils/request'
-import type { AxiosRequestConfig } from 'axios'
-import type { GeneratorQuery, TemplateTestQuery } from '@/types'
+import {downloadFile, service} from '@/utils/request'
+import type {AxiosRequestConfig} from 'axios'
+import type {GeneratorQuery, TemplateTestQuery} from '@/types'
 
 const baseUrl: string = '/gen/generator'
 
 // 生成代码API（6 端点全 POST，统一 GeneratorQuery 入参）
 export const genGeneratorApi = {
-	// 预览代码
-	preview: (query: GeneratorQuery): Promise<any> => {
-		return service.post(baseUrl + '/preview', query)
-	},
-	// 生成代码（zip压缩包）
-	downloadZip: (query: GeneratorQuery, noErrorMessage = false) => {
-		return downloadFile(baseUrl + '/downloadZip', query, noErrorMessage, 'post')
-	},
-	// 生成代码（服务器本地）
-	downloadLocal: (query: GeneratorQuery): Promise<any> => {
-		return service.post(baseUrl + '/downloadLocal', query)
-	},
-	// 下载单文件
-	downloadSingle: (query: GeneratorQuery) => {
-		return downloadFile(baseUrl + '/downloadSingle', query, false, 'post')
-	},
-	// 生成单文件到服务器本地
-	singleLocal: (query: GeneratorQuery): Promise<any> => {
-		return service.post(baseUrl + '/singleLocal', query)
-	},
-	// 模板测试
-	templateTest: (query: TemplateTestQuery, config?: AxiosRequestConfig): Promise<any> => {
-		return service.post(baseUrl + '/template/test', query, config)
-	}
+    // 预览代码
+    preview: (query: GeneratorQuery): Promise<any> => {
+        return service.post(baseUrl + '/preview', query)
+    },
+    // 生成代码（zip压缩包）
+    downloadZip: (query: GeneratorQuery, noErrorMessage = false) => {
+        return downloadFile(baseUrl + '/downloadZip', query, noErrorMessage, 'post')
+    },
+    // 生成代码（服务器本地）
+    downloadLocal: (query: GeneratorQuery): Promise<any> => {
+        return service.post(baseUrl + '/downloadLocal', query)
+    },
+    // 下载单文件
+    downloadSingle: (query: GeneratorQuery) => {
+        return downloadFile(baseUrl + '/downloadSingle', query, false, 'post')
+    },
+    // 生成单文件到服务器本地
+    singleLocal: (query: GeneratorQuery): Promise<any> => {
+        return service.post(baseUrl + '/singleLocal', query)
+    },
+    // 模板测试
+    templateTest: (query: TemplateTestQuery, config?: AxiosRequestConfig): Promise<any> => {
+        return service.post(baseUrl + '/template/test', query, config)
+    }
 }
 ```
 
@@ -1084,6 +1132,7 @@ git commit -m "feat: 前端生成 API 类型化重写，downloadFile 支持 POST
 ### Task 7: 前端 7 处调用点改造 + 枚举批量缺陷修复
 
 **Files:**
+
 - Modify: `yanggu-code-generator-frontend/src/business/preview/index.vue`（L268-271、L444-448）
 - Modify: `yanggu-code-generator-frontend/src/views/gen/template/test.vue`（L442-446）
 - Modify: `yanggu-code-generator-frontend/src/views/gen/table/template-index.vue`（L98-112）
@@ -1093,6 +1142,7 @@ git commit -m "feat: 前端生成 API 类型化重写，downloadFile 支持 POST
 - Modify: `yanggu-code-generator-frontend/src/views/gen/project/generate-result-v2.vue`（L118-134）
 
 **Interfaces:**
+
 - Consumes: Task 6 的 `genGeneratorApi` 6 方法与 `GeneratorQuery`/`ProjectGeneratorQuery` 类型
 - Produces: 全链路可运行的前后端统一契约
 
@@ -1102,8 +1152,8 @@ init 内 previewData 改：
 
 ```typescript
 const previewData: GeneratorQuery = {
-	productType: generatorProductType,
-	productIds: [id]
+    productType: generatorProductType,
+    productIds: [id]
 }
 ```
 
@@ -1111,9 +1161,9 @@ downloadTemplateData 内 dataForm 改（id 三分支取值逻辑保留）：
 
 ```typescript
 const dataForm: GeneratorQuery = {
-	productType: item.templateGroupType,
-	productIds: [id],
-	templateIds: [item.templateId]
+    productType: item.templateGroupType,
+    productIds: [id],
+    templateIds: [item.templateId]
 }
 ```
 
@@ -1123,9 +1173,9 @@ submitApi 分支名不变（downloadSingle/singleLocal 方法名未变）。文�
 
 ```typescript
 const dataForm: GeneratorQuery = {
-	productType: testData.templateGroupType,
-	productIds: [id],
-	templateIds: [testData.templateId]
+    productType: testData.templateGroupType,
+    productIds: [id],
+    templateIds: [testData.templateId]
 }
 ```
 
@@ -1135,20 +1185,20 @@ templateTest 调用不动（queryForm 形状未变，可顺手标注 `TemplateTe
 
 ```typescript
 const dataForm: GeneratorQuery = {
-	productType: 1,
-	productIds: tableIdRef.value,
-	templateIds: templateIdList
+    productType: 1,
+    productIds: tableIdRef.value,
+    templateIds: templateIdList
 }
 const generatorType = generatorTypeRef.value
 if (generatorType === 0) {
-	submitState.submitApi = genGeneratorApi.downloadZip
-	submitState.successMessage = '代码已经下载到浏览器'
+    submitState.submitApi = genGeneratorApi.downloadZip
+    submitState.successMessage = '代码已经下载到浏览器'
 } else if (generatorType === 1) {
-	submitState.submitApi = genGeneratorApi.downloadLocal
-	submitState.successMessage = '代码已经生成到本地'
+    submitState.submitApi = genGeneratorApi.downloadLocal
+    submitState.successMessage = '代码已经生成到本地'
 } else {
-	ElMessage.warning('生成类型异常')
-	return
+    ElMessage.warning('生成类型异常')
+    return
 }
 ```
 
@@ -1158,35 +1208,37 @@ template-index.vue：initData.enumIdList 与 init 签名改 `number[]`；generat
 
 ```typescript
 const dataForm: GeneratorQuery = {
-	productType: 2,
-	productIds: initData.enumIdList,
-	templateIds: selectedRows.map((row: GenTemplateEntity) => row.id as number)
+    productType: 2,
+    productIds: initData.enumIdList,
+    templateIds: selectedRows.map((row: GenTemplateEntity) => row.id as number)
 }
 const generatorType = initData.generatorType
 const submitApi = generatorType === 0 ? genGeneratorApi.downloadZip : genGeneratorApi.downloadLocal
 ```
 
-enum/index.vue **缺陷修复**：L235 `templateIndexRef.value.init(enumTemplateGroupId, generatorType, data)` 改传 ID 数组（原误传 selection.rows 行对象）：
+enum/index.vue **缺陷修复**：L235 `templateIndexRef.value.init(enumTemplateGroupId, generatorType, data)` 改传 ID 数组（原误传
+selection.rows 行对象）：
 
 ```typescript
 templateIndexRef.value.init(enumTemplateGroupId, generatorType, tableHook.selection.ids.map(Number))
 ```
 
-L245 单行入口同步：`templateIndexRef.value.init(row.enumTemplateGroupId, row.generatorType, [Number(row.id)])`。修复后删除 L225 不再使用的 `const data = tableHook.selection.rows`（若 generatorBatchHandler 内无其他消费）。
+L245 单行入口同步：`templateIndexRef.value.init(row.enumTemplateGroupId, row.generatorType, [Number(row.id)])`。修复后删除
+L225 不再使用的 `const data = tableHook.selection.rows`（若 generatorBatchHandler 内无其他消费）。
 
 - [ ] **Step 5: project/steps-v2.vue generateCode**
 
 ```typescript
 const dataForm: ProjectGeneratorQuery = {
-	productType: 0,
-	productIds: [projectReactive.id],
-	templateIds: templateListRef.value.filter(item => item.templateGroupType === 0).map(item => item.id),
-	projectFilter: {
-		tableIds: tableListRef.value.map(item => item.id),
-		enumIds: enumListRef.value.map(item => item.id),
-		tableTemplateIds: templateListRef.value.filter(item => item.templateGroupType === 1).map(item => item.id),
-		enumTemplateIds: templateListRef.value.filter(item => item.templateGroupType === 2).map(item => item.id)
-	}
+    productType: 0,
+    productIds: [projectReactive.id],
+    templateIds: templateListRef.value.filter(item => item.templateGroupType === 0).map(item => item.id),
+    projectFilter: {
+        tableIds: tableListRef.value.map(item => item.id),
+        enumIds: enumListRef.value.map(item => item.id),
+        tableTemplateIds: templateListRef.value.filter(item => item.templateGroupType === 1).map(item => item.id),
+        enumTemplateIds: templateListRef.value.filter(item => item.templateGroupType === 2).map(item => item.id)
+    }
 }
 ```
 
@@ -1196,9 +1248,9 @@ init 签名 `dataForm: any` 改 `GeneratorQuery`；两个分支改：
 
 ```typescript
 if (generatorType === 0) {
-	submitHandler = genGeneratorApi.downloadZip
+    submitHandler = genGeneratorApi.downloadZip
 } else if (generatorType === 1) {
-	submitHandler = genGeneratorApi.downloadLocal
+    submitHandler = genGeneratorApi.downloadLocal
 }
 ```
 
@@ -1221,9 +1273,11 @@ git commit -m "feat: 前端调用点切换统一生成接口，修复枚举批�
 ### Task 8: Debug 启动 + 冒烟矩阵验证
 
 **Files:**
+
 - 只读验证，不改代码；发现问题回到对应 Task 修复后重跑
 
 **Interfaces:**
+
 - Consumes: Task 5/7 交付的前后端
 - Produces: 冒烟通过证据（日志 + 抓包 + 产物核对）
 
@@ -1241,14 +1295,16 @@ Run: `cd yanggu-code-generator-frontend; npm run dev`（后台）
 
 - [ ] **Step 4: 逐项执行冒烟矩阵并记录证据**
 
-1. 项目向导 zip 下载：抓包确认 POST `/gen/generator/downloadZip` 请求体含嵌套 `projectFilter`，浏览器收到 zip，解压核对勾选的表/枚举/项目级产物齐全；
+1. 项目向导 zip 下载：抓包确认 POST `/gen/generator/downloadZip` 请求体含嵌套 `projectFilter`，浏览器收到
+   zip，解压核对勾选的表/枚举/项目级产物齐全；
 2. 项目向导本地生成：POST downloadLocal，核对落盘文件；
 3. 表多选 2 表批量 zip + 本地：**两表产物齐全**（假批量修复回归点）；
 4. 枚举多选批量 zip + 本地：抓包确认 productIds 为 ID 数组（rows→ids 修复回归点），产物齐全；
 5. 预览树：project/table/enum 三入口正常渲染；
 6. 预览抽屉单文件下载/本地：项目级、表、枚举三种模板各一（POST downloadSingle/singleLocal）；
 7. 模板测试页：正常渲染 + 表达式 false 走 700 提示分支 + 单品生成；
-8. 非法入参（浏览器 MCP evaluate fetch 直发）：productType=99 → "产物类型异常"；TABLE 携带 projectFilter → "产物类型与过滤字段不匹配"；
+8. 非法入参（浏览器 MCP evaluate fetch 直发）：productType=99 → "产物类型异常"；TABLE 携带 projectFilter →
+   "产物类型与过滤字段不匹配"；
 9. common export 回归：模板组导出仍走 GET 正常下载（downloadFile 默认 method 未破坏）。
 
 - [ ] **Step 5: 停止 Debug 会话**
@@ -1260,6 +1316,7 @@ Call: `xdebug_control_session(STOP)`；前端 dev 进程保留或按用户指示
 ### Task 9: 收尾
 
 **Files:**
+
 - 无代码改动
 
 - [ ] **Step 1: 全量复核**

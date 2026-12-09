@@ -1,4 +1,4 @@
-package com.yanggu.code.generator.service.support;
+package com.yanggu.code.generator.service;
 
 import cn.hutool.v7.core.collection.CollUtil;
 import com.yanggu.code.generator.common.exception.BusinessException;
@@ -19,6 +19,7 @@ public interface ProductGenerator {
 
     /**
      * 产物类型
+     *
      * @return
      */
     TemplateGroupTypeEnum type();

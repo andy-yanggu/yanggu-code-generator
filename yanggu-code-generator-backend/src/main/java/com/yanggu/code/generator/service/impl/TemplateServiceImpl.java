@@ -134,15 +134,6 @@ public class TemplateServiceImpl extends ServiceImpl<TemplateMapper, TemplateEnt
         return templateMapstruct.entityToVO(entityList);
     }
 
-
-    /**
-     * 模板内部列表查询，供 tree() 组装树使用，不对外暴露接口
-     */
-    private List<TemplateVO> entityList(TemplateQuery query) {
-        List<TemplateEntity> entityList = templateMapper.selectList(buildQueryWrapper(query));
-        return templateMapstruct.entityToVO(entityList);
-    }
-
     /**
      * 分页（完整VO，含关联字段）
      */
@@ -230,6 +221,14 @@ public class TemplateServiceImpl extends ServiceImpl<TemplateMapper, TemplateEnt
                 })
                 .toList();
         this.updateBatchById(list);
+    }
+
+    /**
+     * 模板内部列表查询，供 tree() 组装树使用，不对外暴露接口
+     */
+    private List<TemplateVO> entityList(TemplateQuery query) {
+        List<TemplateEntity> entityList = templateMapper.selectList(buildQueryWrapper(query));
+        return templateMapstruct.entityToVO(entityList);
     }
 
     /**

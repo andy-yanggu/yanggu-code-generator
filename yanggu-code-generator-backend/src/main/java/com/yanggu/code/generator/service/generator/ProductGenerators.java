@@ -1,8 +1,9 @@
-package com.yanggu.code.generator.service.support;
+package com.yanggu.code.generator.service.generator;
 
 import cn.hutool.v7.core.util.EnumUtil;
 import com.yanggu.code.generator.common.exception.BusinessException;
 import com.yanggu.code.generator.enums.TemplateGroupTypeEnum;
+import com.yanggu.code.generator.service.ProductGenerator;
 import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;

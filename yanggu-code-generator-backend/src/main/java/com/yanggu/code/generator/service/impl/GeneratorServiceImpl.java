@@ -1,5 +1,6 @@
 package com.yanggu.code.generator.service.impl;
 
+import cn.hutool.v7.core.text.StrUtil;
 import com.yanggu.code.generator.common.exception.BusinessException;
 import com.yanggu.code.generator.domain.entity.ProjectEntity;
 import com.yanggu.code.generator.domain.query.GeneratorQuery;
@@ -10,9 +11,12 @@ import com.yanggu.code.generator.domain.vo.TemplateVO;
 import com.yanggu.code.generator.domain.vo.VariableNodeVO;
 import com.yanggu.code.generator.enums.BusinessResultError;
 import com.yanggu.code.generator.enums.TemplateGroupTypeEnum;
-import com.yanggu.code.generator.service.*;
+import com.yanggu.code.generator.service.GeneratorService;
+import com.yanggu.code.generator.service.ProductGenerator;
+import com.yanggu.code.generator.service.ProjectService;
+import com.yanggu.code.generator.service.TemplateService;
+import com.yanggu.code.generator.service.generator.ProductGenerators;
 import com.yanggu.code.generator.service.support.*;
-import cn.hutool.v7.core.text.StrUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -123,7 +127,7 @@ public class GeneratorServiceImpl implements GeneratorService {
     private ProductGenerator generator(GeneratorQuery query) {
         return productGenerators.getByCode(query.getProductType());
     }
-    
+
     private List<TemplateContentVO> renderTemplateList(GeneratorQuery query) {
         ProductGenerator generator = generator(query);
         return generator.generate(query);

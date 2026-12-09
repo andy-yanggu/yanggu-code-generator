@@ -55,10 +55,15 @@ public interface EnumService extends IService<EnumEntity> {
      */
     List<EnumVO> list(EnumQuery query);
 
-    List<EnumEntity> enumList(Long projectId);
+    /**
+     * 项目下全量枚举列表（含枚举项装配）；语义等价于 enumList(projectId, List.of())
+     */
+    default List<EnumEntity> enumList(Long projectId) {
+        return enumList(projectId, List.of());
+    }
 
     /**
-     * 枚举列表（含枚举项装配，可按枚举 ID 过滤，空列表表示不过滤）
+     * 枚举列表（含枚举项装配，可按枚举 ID 过滤，null 或空列表表示不过滤）
      */
     List<EnumEntity> enumList(Long projectId, List<Long> enumIdList);
 
