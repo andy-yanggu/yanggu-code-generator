@@ -1,4 +1,4 @@
-package com.yanggu.code.generator.service.support;
+package com.yanggu.code.generator.service.generator;
 
 import com.yanggu.code.generator.domain.model.EnumModel;
 import com.yanggu.code.generator.domain.model.ProjectModel;

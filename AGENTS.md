@@ -58,7 +58,7 @@
 ```
 com.yanggu.code.generator
 ├── controller      13 个，仅做参数校验 + 调用 service，禁止写业务逻辑
-├── service         接口；impl 子包；support 子包放支撑组件
+├── service         接口；impl 子包；generator 子包放代码生成链路协作类（策略 + 渲染/数据模型/输出/纯算法）
 ├── mapper          MyBatis-Plus Mapper
 ├── mapstruct       DTO ↔ Entity ↔ VO 转换
 ├── domain

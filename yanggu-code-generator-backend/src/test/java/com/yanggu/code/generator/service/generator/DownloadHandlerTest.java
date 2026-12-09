@@ -1,4 +1,4 @@
-package com.yanggu.code.generator.service.support;
+package com.yanggu.code.generator.service.generator;
 
 import com.yanggu.code.generator.common.exception.BusinessException;
 import org.junit.jupiter.api.Test;

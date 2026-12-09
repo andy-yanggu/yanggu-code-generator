@@ -1,4 +1,4 @@
-package com.yanggu.code.generator.service.support;
+package com.yanggu.code.generator.service.generator;
 
 import cn.hutool.v7.core.codec.binary.Base64;
 import cn.hutool.v7.core.collection.CollUtil;

@@ -1,4 +1,4 @@
-package com.yanggu.code.generator.service.support;
+package com.yanggu.code.generator.service.generator;
 
 import com.yanggu.code.generator.common.exception.BusinessException;
 import com.yanggu.code.generator.domain.entity.EnumEntity;
@@ -16,10 +16,6 @@ import com.yanggu.code.generator.enums.TemplateGroupTypeEnum;
 import com.yanggu.code.generator.service.EnumService;
 import com.yanggu.code.generator.service.ProjectService;
 import com.yanggu.code.generator.service.TableService;
-import com.yanggu.code.generator.service.generator.EnumGenerator;
-import com.yanggu.code.generator.service.generator.ProductGenerators;
-import com.yanggu.code.generator.service.generator.ProjectGenerator;
-import com.yanggu.code.generator.service.generator.TableGenerator;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;

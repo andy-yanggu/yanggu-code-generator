@@ -15,8 +15,12 @@ import com.yanggu.code.generator.service.GeneratorService;
 import com.yanggu.code.generator.service.ProductGenerator;
 import com.yanggu.code.generator.service.ProjectService;
 import com.yanggu.code.generator.service.TemplateService;
+import com.yanggu.code.generator.service.generator.DownloadHandler;
+import com.yanggu.code.generator.service.generator.PreviewBuilder;
+import com.yanggu.code.generator.service.generator.PreviewTreeBuilder;
 import com.yanggu.code.generator.service.generator.ProductGenerators;
-import com.yanggu.code.generator.service.support.*;
+import com.yanggu.code.generator.service.generator.TemplateModelMapping;
+import com.yanggu.code.generator.service.generator.VariableCatalogBuilder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -25,7 +29,7 @@ import java.util.List;
 
 /**
  * 代码生成服务实现类
- * 仅负责入参校验、产物处理器路由与模板测试共用流程；生成编排/数据模型/下载输出委托 support 协作组件。
+ * 仅负责入参校验、产物处理器路由与模板测试共用流程；生成编排/数据模型/下载输出委托 generator 协作组件。
  */
 @Service
 public class GeneratorServiceImpl implements GeneratorService {
