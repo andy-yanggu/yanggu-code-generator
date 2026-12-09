@@ -178,7 +178,7 @@ import com.yanggu.code.generator.service.generator.TemplatePathResolver;
 import com.yanggu.code.generator.service.support.*;
 ```
 
-替换为**五条**（`PreviewBuilder` / `DownloadHandler` 仍留在 `support` 包，靠显式 import；与既有 L18 `ProductGenerators` 按字典序合并）：
+替换为**六条**（`PreviewBuilder` / `DownloadHandler` / `VariableCatalogBuilder` 三个类本 Task 仍留在 `support` 包，靠显式 import；与既有 L18 `ProductGenerators` 按字典序合并）：
 
 ```java
 import com.yanggu.code.generator.service.generator.PreviewTreeBuilder;
@@ -186,7 +186,10 @@ import com.yanggu.code.generator.service.generator.ProductGenerators;
 import com.yanggu.code.generator.service.generator.TemplateModelMapping;
 import com.yanggu.code.generator.service.support.DownloadHandler;
 import com.yanggu.code.generator.service.support.PreviewBuilder;
+import com.yanggu.code.generator.service.support.VariableCatalogBuilder;
 ```
+
+> ⚠️ **实测修正**：本步骤原先只列五条，漏了 `VariableCatalogBuilder`。`GeneratorServiceImpl` L49 有 `private final VariableCatalogBuilder variableCatalogBuilder = new VariableCatalogBuilder();`，而该类到 Task 3 才迁移；删掉通配 import 却不补这一行，Step 6 的 `mvn -q compile` 会直接失败。已由 Task 2 评审席独立核对引用点后确认（六条均有真实引用，且 `DataModelBuilder` / `TemplatePathResolver` 在该文件中零引用，不得多加）。
 
 > 注意 L18 原本已有 `import com.yanggu.code.generator.service.generator.ProductGenerators;`，不要写成两条重复。
 
@@ -257,13 +260,21 @@ cd F:\project\idea\self\yanggu-code-generator; git diff --cached -w <BASE> -- "y
 - Move: `src/test/.../service/support/VariableCatalogBuilderTest.java` → `src/test/.../service/generator/VariableCatalogBuilderTest.java`
 - Move: `src/test/.../service/support/VariableCatalogBuilderValueTest.java` → `src/test/.../service/generator/VariableCatalogBuilderValueTest.java`
 - Modify: `service/impl/VariableCatalogServiceImpl.java:16`
-- Modify: `service/impl/GeneratorServiceImpl.java`（import 块补 1 行）
+- Modify: `service/impl/GeneratorServiceImpl.java`（把 Task 2 已加进去的那条 `support.VariableCatalogBuilder` import 的包名改掉，**行数不变**）
 
 **Interfaces:**
 - Consumes: Task 2 已迁入的 `TemplateModelMapping`（`VariableCatalogBuilderTest` 不引用它，无耦合）
 - Produces: `service.generator.VariableCatalogBuilder`
 
-- [ ] **Step 1: git mv 主类与两个测试类**
+- [ ] **Step 1: 先建 test 侧目标目录，再 git mv 主类与两个测试类**
+
+⚠️ **`git mv` 不会自动创建缺失的目标父目录**。实测目录不存在时报 `fatal: renaming '…' failed: No such file or directory`、exit 128。main 侧 `service/generator/` 已存，test 侧 `src/test/…/service/generator/` 此时还未建，必须先建：
+
+```powershell
+cd F:\project\idea\self\yanggu-code-generator\yanggu-code-generator-backend\src; New-Item -ItemType Directory -Force -Path test\java\com\yanggu\code\generator\service\generator | Out-Null; Test-Path test\java\com\yanggu\code\generator\service\generator
+```
+
+预期：末行输出 `True`。然后：
 
 ```powershell
 cd F:\project\idea\self\yanggu-code-generator\yanggu-code-generator-backend\src; git mv main/java/com/yanggu/code/generator/service/support/VariableCatalogBuilder.java main/java/com/yanggu/code/generator/service/generator/VariableCatalogBuilder.java; git mv test/java/com/yanggu/code/generator/service/support/VariableCatalogBuilderTest.java test/java/com/yanggu/code/generator/service/generator/VariableCatalogBuilderTest.java; git mv test/java/com/yanggu/code/generator/service/support/VariableCatalogBuilderValueTest.java test/java/com/yanggu/code/generator/service/generator/VariableCatalogBuilderValueTest.java
@@ -296,21 +307,37 @@ import com.yanggu.code.generator.service.support.VariableCatalogBuilder;
 import com.yanggu.code.generator.service.generator.VariableCatalogBuilder;
 ```
 
-`GeneratorServiceImpl.java`：在 Task 2 Step 4 建立的 `service.generator.*` import 块中，按字典序把 `VariableCatalogBuilder` 插到 `TemplateModelMapping` 之后：
+`GeneratorServiceImpl.java`：Task 2 Step 4 已按六条形式把 `import com.yanggu.code.generator.service.support.VariableCatalogBuilder;` 加进去了（见 Task 2 的实测修正），所以本 Task **不是新增一行，而是把那一行的包名改掉**：
 
 ```java
+// 改前
+import com.yanggu.code.generator.service.support.VariableCatalogBuilder;
+// 改后
 import com.yanggu.code.generator.service.generator.VariableCatalogBuilder;
 ```
 
-- [ ] **Step 4: 跑被迁移的 2 个测试，确认新包下能编译并通过**
+改完后 `GeneratorServiceImpl` 的生成相关 import 共 **6 条 = 4 条 `service.generator.*` + 2 条 `service.support.*`**（后者是 Task 4 才移的 `DownloadHandler` / `PreviewBuilder`），字典序为：
 
-```powershell
-cd F:\project\idea\self\yanggu-code-generator\yanggu-code-generator-backend; mvn -q test "-Dtest=VariableCatalogBuilderTest+VariableCatalogBuilderValueTest"
+```java
+import com.yanggu.code.generator.service.generator.PreviewTreeBuilder;
+import com.yanggu.code.generator.service.generator.ProductGenerators;
+import com.yanggu.code.generator.service.generator.TemplateModelMapping;
+import com.yanggu.code.generator.service.generator.VariableCatalogBuilder;
+import com.yanggu.code.generator.service.support.DownloadHandler;
+import com.yanggu.code.generator.service.support.PreviewBuilder;
 ```
 
-预期：**BUILD SUCCESS，用例全绿**。注意 `-Dtest=` 必须整体加引号，否则 PowerShell 会把 `+` 当参数分隔。
+- [ ] **Step 4: 确认本 Task 未引入新的编译问题**
 
-> 此刻 `mvn -q test-compile` 仍会因 `ProductGeneratorTest` 报那 1 条错误 —— 这是预期，Task 4 消除。若报出**别的**错误，回到 Step 2/3 排查。
+> ⚠️ **本步骤原先写的是跑 `mvn -q test "-Dtest=VariableCatalogBuilderTest+VariableCatalogBuilderValueTest"` 并期望 BUILD SUCCESS —— 那在本时点物理上不可达**。`mvn test` 必定先执行 `testCompile`，而 `-Dtest=` 只筛**执行**范围、不筛**编译**范围：那条来自 `service/support/ProductGeneratorTest.java:[240,26]` 的基线错误会先把整个 test 阶段拦住。该错误到 Task 4 才消除。
+
+```powershell
+cd F:\project\idea\self\yanggu-code-generator\yanggu-code-generator-backend; mvn -q compile; "COMPILE_EXIT=$LASTEXITCODE"; $e = @(mvn -q test-compile 2>&1 | Select-String -Pattern "^\[ERROR\] /F:" | ForEach-Object { $_.Line }); "test-compile 唯一错误数=$(@($e | Select-Object -Unique).Count)"
+```
+
+预期：`COMPILE_EXIT=0`；`test-compile 唯一错误数=1`，且那 1 条逐字符等于基线的 `ProductGeneratorTest.java:[240,26]`。**出现第 2 条错误即说明 Step 2/3 有遗漏**，回去修，不要往下走。
+
+> ❗ 这两条断言只能证明「Task 3 未引入新的编译问题」，**不等于两个被迁移测试已实际跑通**。真正的执行验证在 Task 4 Step 9 的全量 `mvn -q test`（不带 `-Dtest` 筛选），它会真实执行这 2 个测试类共用的发现规则并给出通过数。本 plan 不在此处声称它们已通过。
 
 - [ ] **Step 5: 断言纯移动并暂存**
 
@@ -325,6 +352,8 @@ cd F:\project\idea\self\yanggu-code-generator; git add -A; git diff --cached -M 
 ```
 
 预期：在 Task 2 的 6 行之上**新增 3 行（累计 9 行）** —— `VariableCatalogBuilder.java` + 2 个测试文件。`GeneratorServiceImpl.java` 与 `VariableCatalogServiceImpl.java` 在 Task 2 已计入，内容再改也不新增条目。
+
+> ⚠️ 若暂存面出现第 10 个条目是 `docs/superpowers/plans/2026-12-09-*.md`（执行期间修正 plan 会改它），必须 `git restore --staged docs/superpowers/plans/2026-12-09-generator-package-consolidation.md` 剔除 —— 它属于账本类产物，不得进入实现 commit 的 20 文件改动面（见 Task 6 Step 6）。
 
 ---
 
@@ -371,9 +400,9 @@ package com.yanggu.code.generator.service.generator;
 
 （`PreviewTreeBuilder.java` 无对应测试；`TemplateModelMapping` 无测试 —— 已实测确认，别去找它们的测试文件。）
 
-- [ ] **Step 4: 删除三个 Generator 的过时 import**
+- [ ] **Step 4: 删除迁移后已变同包的冗余 import（三个 Generator + `ProductGeneratorTest`）**
 
-`EnumGenerator.java` 删 L16–L17、`ProjectGenerator.java` 删 L11–L12、`TableGenerator.java` 删 L16–L17，六个文件行内容完全相同：
+`EnumGenerator.java` 删 L16–L17、`ProjectGenerator.java` 删 L11–L12、`TableGenerator.java` 删 L16–L17，三个文件的六行内容完全相同：
 
 ```java
 import com.yanggu.code.generator.service.support.DataModelBuilder;
@@ -381,6 +410,17 @@ import com.yanggu.code.generator.service.support.PreviewBuilder;
 ```
 
 （`PreviewBuilder` / `DataModelBuilder` 现已与它们同包。）
+
+> ⚠️ **实测补写**：本步骤原先只列了三个 Generator，漏了 `ProductGeneratorTest.java` L19–L22 的四行 —— 它们在迁移前是跨包引用，迁移后变成**自包 import**（同包类无需 import）。spec §6.1 第 13–19 项本就明写「`ProductGeneratorTest` 另删 4 行已变同包的 `service.generator.*` import」，但 brief 只继承了本步骤的前半，导致执行者漏做（见 ledger F18）。需一并删除：
+>
+> ```java
+> import com.yanggu.code.generator.service.generator.EnumGenerator;
+> import com.yanggu.code.generator.service.generator.ProductGenerators;
+> import com.yanggu.code.generator.service.generator.ProjectGenerator;
+> import com.yanggu.code.generator.service.generator.TableGenerator;
+> ```
+>
+> 删后该文件在 `-M` 下仍为 rename（实测 R097），`--numstat` 由 `1 1` 变 **`1 5`**。
 
 - [ ] **Step 5: 删除 PreviewBuilder 的临时 import**
 
@@ -436,13 +476,23 @@ cd F:\project\idea\self\yanggu-code-generator\yanggu-code-generator-backend; mvn
 
 > **禁止**为了这个结果把 `initGeneratorMap()` 改成 `public`（spec 决策 3）。若仍报错，说明 Step 3–6 有遗漏，不要改可见性绕过。
 
-- [ ] **Step 9: 跑后端全量单测（AC-PKG-05）**
+- [ ] **Step 9: 跑后端全量单测（AC-PKG-05）—— 必须带 `clean`**
+
+> ⚠️ **不能用 `mvn -q test`**。`target/test-classes` 里仍残留**旧包名的 `.class`**（源码改名/移动后，增量编译不会删陈旧的 `.class`），surefire 会新旧两份都执行。实测不带 `clean` 时得到 13 份报告 / 85 个用例（其中 20 个是 `service.support.*` 陈旧类），数字全部失真。必须 `clean test`。
 
 ```powershell
-cd F:\project\idea\self\yanggu-code-generator\yanggu-code-generator-backend; mvn -q test; "EXIT=$LASTEXITCODE"; (Get-ChildItem -Recurse -Path src/test -Filter *.java | ForEach-Object { (Select-String -Path $_.FullName -Pattern "^\s*@Test" -AllMatches).Count } | Measure-Object -Sum).Sum
+cd F:\project\idea\self\yanggu-code-generator\yanggu-code-generator-backend; mvn -q clean test; "EXIT=$LASTEXITCODE"; (Get-ChildItem -Recurse -Path src/test -Filter *.java | ForEach-Object { (Select-String -Path $_.FullName -Pattern "^\s*@Test" -AllMatches).Matches.Count } | Measure-Object -Sum).Sum; "报告数=$(@(Get-ChildItem target\surefire-reports -Filter *.txt).Count)"
 ```
 
-预期：`EXIT=0`，且第二个数字 **= 65**（基线值，见 Task 1 Step 5）。少于 65 说明有测试文件被漏移或误删。
+预期：`EXIT=0`；第二个数字 **= 65**（基线值，见 Task 1 Step 5）；第三个数字 **= 10**。少于 65 说明有测试文件被漏移或误删；报告数 > 10 则说明有陈旧 `.class` 混入。
+
+补充取实测执行数而非静态计数的硬证据（两者应等于 65，证明 `@Test` 标注均真实被执行）：
+
+```powershell
+cd F:\project\idea\self\yanggu-code-generator\yanggu-code-generator-backend; $t=0; Get-ChildItem target\surefire-reports -Filter *.txt | ForEach-Object { $m = (Get-Content $_.FullName -Encoding UTF8 | Select-String -Pattern "Tests run: (\d+), Failures: (\d+), Errors: (\d+), Skipped: (\d+)" | Select-Object -First 1).Matches[0]; $t += [int]$m.Groups[1].Value }; "TestsRun=$t"; Select-String -Path target\surefire-reports\*.txt -Pattern "service\.support" | Measure-Object -Line
+```
+
+预期：`TestsRun=65`；第二个命令 `Lines = 0`（无任何报告属于旧包）。
 
 - [ ] **Step 10: 确认 service.support 引用归零（AC-PKG-02）**
 
@@ -461,10 +511,12 @@ cd F:\project\idea\self\yanggu-code-generator; git diff -w <BASE> -- "yanggu-cod
 预期：**无输出**。
 
 ```powershell
-cd F:\project\idea\self\yanggu-code-generator; git add -A; git diff --cached -M --name-status <BASE> | Measure-Object -Line
+cd F:\project\idea\self\yanggu-code-generator; git add -- yanggu-code-generator-backend; git diff --cached -M --name-status <BASE> | Measure-Object -Line
 ```
 
 预期：**Lines = 19**（对应 spec §6.1 的 20 个文件里 backend 的 19 个；Task 4 在本批新增 10 行：`DataModelBuilder` + `DownloadHandler` + 5 个测试 + 3 个 Generator）。注意 `PreviewBuilder.java` 在 Task 2 已作为“就地修改”计入，迁移后仍是同一条目，**不重复计数**。
+
+> ⚠️ **不要用 `git add -A`**（实测教训，见 ledger F14 / F17）：它会同时扫进执行期间修正过的 `docs/superpowers/**` 文档，以及一两条**不属于本变更的 IDE 自动改动**（本轮实际命中：`service/impl/VariableCatalogServiceTest.java:93` 的 `assertTrue(x != null)` → `assertNotNull(x)`）。两者都会破 AC-PKG-06 / AC-PKG-14。**必须用显式 pathspec**；若已误用 `git add -A`，用 `git restore --staged docs/... <误入文件>` 剔回。
 
 - [ ] **Step 12: 核对文件数边界（spec §5.1 空集与边界 ②③，AC-PKG-01）**
 
@@ -472,7 +524,9 @@ cd F:\project\idea\self\yanggu-code-generator; git add -A; git diff --cached -M 
 cd F:\project\idea\self\yanggu-code-generator\yanggu-code-generator-backend\src; "main=$((Get-ChildItem main/java/com/yanggu/code/generator/service/generator -Filter *.java).Count) test=$((Get-ChildItem test/java/com/yanggu/code/generator/service/generator -Filter *.java).Count)"; Get-ChildItem main/java/com/yanggu/code/generator/service/generator -Filter *.java | ForEach-Object { "$($_.Name) => $((Get-Content $_.FullName -TotalCount 1).Trim())" }
 ```
 
-预期：`main=10 test=7`；且 10 行 package 声明**全部**为 `package com.yanggu.code.generator.service.generator;`。
+预期：`main=11 test=7`；且 11 行 package 声明**全部**为 `package com.yanggu.code.generator.service.generator;`。
+
+> ⚠️ **实测修正**：此处原先写 `main=10`，漏数了 `ProductGenerators`。11 = 7 个迁入（`PreviewBuilder`/`DataModelBuilder`/`DownloadHandler`/`VariableCatalogBuilder`/`PreviewTreeBuilder`/`TemplatePathResolver`/`TemplateModelMapping`）+ 4 个上轮已迁入的（`EnumGenerator`/`ProjectGenerator`/`TableGenerator`/`ProductGenerators`）。`ProductGenerator` 接口在 `service` 根，**不在**此计数内（已实测 `service` 根含它）。spec §5.1 边界② 与决策 4 同步改为 11。
 
 ---
 
@@ -486,19 +540,31 @@ cd F:\project\idea\self\yanggu-code-generator\yanggu-code-generator-backend\src;
 - Consumes: Task 4 完成后 `service.support` 已无任何文件
 - Produces: 代码与 AGENTS.md 一致（AC-PKG-03 + AC-PKG-09）
 
-- [ ] **Step 1: 确认两个目录确实已空（防误删）**
+- [ ] **Step 1: 区分 ABSENT / EMPTY / NONEMPTY 三态（防误删，也防真空通过）**
+
+> ⚠️ **实测改写（原写有误）**：原先的命令是 `Get-ChildItem ... -ErrorAction SilentlyContinue | Measure-Object -Line`，预期 `0`。它在**目录根本不存在**时同样输出 0 —— 两者不可区分，属于 pitfalls P-022 同构的真空断言。本轮事实是：Task 4 的 `git mv` 移走最后一个文件时，git（实测 `2.49.0.windows.1`）**已自行删除空目录**，所以 Step 2 的 `Remove-Item` 报「路径不存在」。结论必须是「目录此前已消失」，而不是「确认空目录并成功删除」。
 
 ```powershell
-cd F:\project\idea\self\yanggu-code-generator; Get-ChildItem -Recurse -Force yanggu-code-generator-backend/src/main/java/com/yanggu/code/generator/service/support, yanggu-code-generator-backend/src/test/java/com/yanggu/code/generator/service/support -ErrorAction SilentlyContinue | Measure-Object -Line
+cd F:\project\idea\self\yanggu-code-generator; $paths = 'main','test' | ForEach-Object { "yanggu-code-generator-backend/src/$_/java/com/yanggu/code/generator/service/support" }; foreach ($p in $paths) { if (-not (Test-Path -LiteralPath $p)) { "$p : ABSENT，无需删除"; continue }; if (-not (Test-Path -LiteralPath $p -PathType Container)) { throw "目标不是目录：$p" }; if (@(Get-ChildItem -LiteralPath $p -Force).Count) { throw "目录非空，退回 Task 4：$p" }; "$p : EMPTY，可删空目录" }
 ```
 
-预期：`Count`/`Lines` 为 **0**。若非 0，说明有文件漏移，回 Task 4 —— **禁止**在这里直接删文件。
+预期：两行都是 `ABSENT，无需删除`（本轮实测）。输出 `EMPTY` 才继续 Step 2；输出 NONEMPTY（`throw`）**禁止在 Task 5 删文件**，回 Task 4。
 
-- [ ] **Step 2: 删除空目录**
+另附一条不会真空的正向对照（证明 pathspec 真能命中）：
 
 ```powershell
-cd F:\project\idea\self\yanggu-code-generator; Remove-Item -Recurse yanggu-code-generator-backend/src/main/java/com/yanggu/code/generator/service/support, yanggu-code-generator-backend/src/test/java/com/yanggu/code/generator/service/support
+cd F:\project\idea\self\yanggu-code-generator; "BASE=" + (git ls-tree -r --name-only <BASE> | Select-String 'service/support/').Count + " INDEX=" + (git ls-files | Select-String 'service/support/').Count
 ```
+
+预期：`BASE=14 INDEX=0`。若 BASE 侧也是 0，说明路径拼错，该断言不可信。
+
+- [ ] **Step 2: 仅当 Step 1 输出 `EMPTY` 时删空目录**
+
+```powershell
+cd F:\project\idea\self\yanggu-code-generator; Remove-Item -LiteralPath yanggu-code-generator-backend\src\main\java\com\yanggu\code\generator\service\support, yanggu-code-generator-backend\src\test\java\com\yanggu\code\generator\service\support
+```
+
+用**非递归** `Remove-Item`：对空目录安全，一旦目录非空会直接报错而不是连带删掉内容。本轮两目录已 ABSENT，跳过本步。
 
 - [ ] **Step 3: 确认目录消失（AC-PKG-03）**
 
@@ -561,18 +627,20 @@ cd F:\project\idea\self\yanggu-code-generator\yanggu-code-generator-frontend; np
 - [ ] **Step 3: G4 / G5 后端门禁**
 
 ```powershell
-cd F:\project\idea\self\yanggu-code-generator\yanggu-code-generator-backend; mvn -q test-compile; "G4=$LASTEXITCODE"; mvn -q test; "G5=$LASTEXITCODE"
+cd F:\project\idea\self\yanggu-code-generator\yanggu-code-generator-backend; mvn -q test-compile; "G4=$LASTEXITCODE"; mvn -q clean test; "G5=$LASTEXITCODE"
 ```
 
-预期：`G4=0`、`G5=0`。
+预期：`G4=0`、`G5=0`。**G5 必须带 `clean`**（理由见 Task 4 Step 9 的陷阱说明：不带会拿 85/13 的旧包名假数据）。
 
 - [ ] **Step 4: G6 diff 越界比对（AC-PKG-14，期望 20 个文件）**
 
 ```powershell
-cd F:\project\idea\self\yanggu-code-generator; git add -A; git diff --cached -M --stat <BASE>
+cd F:\project\idea\self\yanggu-code-generator; git add -- yanggu-code-generator-backend AGENTS.md; git diff --cached -M --stat <BASE>
 ```
 
 预期：文件数 = **20**（spec §6.1：14 个 rename + 6 处 in-place，其中 `AGENTS.md` 为第 20 个）；且**不出现** `src/test/.../service/impl/VariableCatalogServiceTest.java`、`service/ProductGenerator.java`、任何前端文件、任何历史 spec —— 出现即为越界。
+
+> ⚠️ **不要用 `git add -A`**（ledger F14 / F17）：本轮工作区里确实存在一份不属于本变更的 IDE 自动改动（`VariableCatalogServiceTest.java:93` 的 `assertTrue(x != null)` → `assertNotNull(x)`）与两份执行期文档修正，`git add -A` 会把它们全部卷入实现 commit，同时破 AC-PKG-06 与 AC-PKG-14。**必须用显式 pathspec**。
 
 - [ ] **Step 5: G7 凭据（必须基于 diff，不能全文 grep）**
 

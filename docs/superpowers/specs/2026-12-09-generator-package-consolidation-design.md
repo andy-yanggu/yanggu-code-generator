@@ -98,7 +98,7 @@
 
 - [ ] 不改 `ProductGenerator` 接口的位置与签名（决策 1 已定为留在 `service` 根）。
 - [ ] 不把 `PreviewTreeBuilder` / `TemplatePathResolver` / `VariableCatalogBuilder` 挪去 `util`，也不给它们改名成 `XxxUtil`（决策 2）。
-- [ ] 不在 `service/generator` 下再分子包（`render/`、`catalog/`）；10 个文件未达拆分阈值（决策 4）。
+- [ ] 不在 `service/generator` 下再分子包（`render/`、`catalog/`）；11 个文件未达拆分阈值（决策 4）。
 - [ ] 不改 `GeneratorService` / `GeneratorController` 的任何签名与端点。
 - [ ] 不修 `DownloadHandler` 的 web 层概念下沉问题（§11 登记）。
 - [ ] 不把两处重复 `new VariableCatalogBuilder()` 改成 bean 或静态方法（§11 登记）。
@@ -117,7 +117,7 @@
 
 | AC-ID | 验收标准（可观测结果） | 验证命令 | 层级 | 状态 | 覆盖情况 |
 |---|---|---|---|---|---|
-| AC-PKG-01 | 7 个主类新路径存在且 `package` 行全为 `service.generator`；`service/generator` 下 main 共 **10** 个 java 文件（当前基线 4 个） | `Get-ChildItem -Recurse -Path yanggu-code-generator-backend/src/main/java/com/yanggu/code/generator/service/generator -Filter *.java \| ForEach-Object { "$($_.Name) => $((Get-Content $_.FullName -TotalCount 1).Trim())" }` | static | ✅ 已双向验证 | 主目标 |
+| AC-PKG-01 | 7 个主类新路径存在且 `package` 行全为 `service.generator`；`service/generator` 下 main 共 **11** 个 java 文件（= 7 个迁入 + 4 个基线已在的 `EnumGenerator`/`ProjectGenerator`/`TableGenerator`/`ProductGenerators`；`ProductGenerator` 接口在 `service` 根不计） | `Get-ChildItem -Recurse -Path yanggu-code-generator-backend/src/main/java/com/yanggu/code/generator/service/generator -Filter *.java \| ForEach-Object { "$($_.Name) => $((Get-Content $_.FullName -TotalCount 1).Trim())" }` | static | ✅ 已双向验证（实施实测 main=11 / test=7；原写 10 漏数 `ProductGenerators`，属本文档 off-by-one，见 §11） | 主目标 |
 | AC-PKG-02 | `src/main` + `src/test` 的 java 源码里 `service.support` 残留引用数为 **0**（基线为 23） | `(Get-ChildItem -Recurse -Path yanggu-code-generator-backend/src -Filter *.java \| Select-String -Pattern "service\.support").Count` | static | ✅ 已双向验证 | 编译前置 |
 | AC-PKG-03 | `service/support` 目录在 main 与 test 下均已消失 | `Test-Path yanggu-code-generator-backend/src/main/java/com/yanggu/code/generator/service/support; Test-Path yanggu-code-generator-backend/src/test/java/com/yanggu/code/generator/service/support` | static | ✅ 基线 True/True | 包清空 |
 | AC-PKG-04 | **后端编译从红转绿**：`mvn -q test-compile` 退出码 0 | `cd yanggu-code-generator-backend; mvn -q test-compile` | static | ✅ 基线已实测 exit 1 | 本 spec 的硬结果 |
@@ -140,7 +140,7 @@
 | 类别 | 要求 | 本 spec 中的对应 AC |
 |---|---|---|
 | **失败路径** | ① 漏改 import / package → 编译失败；② 漏 `git mv` → 历史丢失；③ 包移动导致扫描丢 bean → 启动/装配失败；④ `initGeneratorMap` 被"顺手"改 public → 可见性扩张 | ① AC-PKG-02 + AC-PKG-04；② AC-PKG-07；③ **仅能靠 §8 手工步骤 1 兼顾**（后端零 `@SpringBootTest`，无自动化手段，已进 §8 债务台账）；静态兜底为 AC-PKG-02（零残留引用）+ §6.2（实测无 `@ComponentScan` 覆盖）；④ AC-PKG-06（可见性变更是代码行，会被该命令命中） |
-| **空集与边界** | ① `service/support` 目录变空集 → 必须真删；② main `service/generator` 恰好 10 个文件；③ test `service/generator` 恰好 7 个文件；④ 残留引用从 23 → 0 | ① AC-PKG-03；②③ AC-PKG-01（同命令数行数即得 ③，把 `-Path` 换成 test 目录）；④ AC-PKG-02 |
+| **空集与边界** | ① `service/support` 目录变空集 → 必须真删；② main `service/generator` 恰好 **11** 个文件（= 7 个迁入 + 4 个原已存在的 `EnumGenerator`/`ProjectGenerator`/`TableGenerator`/`ProductGenerators`；注：`ProductGenerator` 接口在 `service` 根，不在此计数内）；③ test `service/generator` 恰好 7 个文件（= 5 + 2 迁入）；④ 残留引用从 23 → 0 | ① AC-PKG-03；②③ AC-PKG-01（同命令数行数即得 ③，把 `-Path` 换成 test 目录）；④ AC-PKG-02 |
 | **回归承诺** | 不该被影响的既有链路，逐条抽验 | **(a)** `GeneratorService.preview` → 由 `PreviewBuilderBatchTest`/`PreviewBuilderRenderTest`/`DataModelBuilderTest`/`DownloadHandlerTest` 共 **4 个测试类**守护（AC-PKG-05）；**(b)** zip 下载与服务器本地写盘两条链路共用 `DownloadHandler`，`DownloadHandlerTest` 守护（AC-PKG-05）；**(c)** **MCP 工具面链路尚不存在**（仅 `2026-11-12` 设计文档），故本变更实际只有 2 条消费端，第三条以「无代码可回归」显式排除，登记进 §11；**(d)** 变量目录面板 `VariableCatalogServiceImpl` → `VariableCatalogBuilderTest`/`VariableCatalogBuilderValueTest`/`VariableCatalogServiceTest` 守护（AC-PKG-05） |
 
 ### 5.2 验证命令的双向证据（本 spec 撰写期已实际执行）
@@ -208,7 +208,7 @@ git diff -M --stat <BASE>..HEAD
 | IDEA 的「Optimize Imports / Move 重构」顺手改了方法体或格式化 | 中 | 中（diff 越界） | AC-PKG-06 纯移动过滤 + G6 越界比对 |
 | 通配 import 改成显式后，IDEA 又把它折叠回通配 | 低 | 低（AC-PKG-06 不误判，import 行本就允许变） | 显式写入 §6.1 预期，不做二次门禁 |
 | 历史 spec 里的 `service/support/*` 路径被"顺手修正" | 低 | 高（篡改历史快照，后患大于收益） | §3.2 明确禁止；AC-PKG-14 diff 越界兜住 |
-| `service/support` 目录残留空壳（Windows 下 `git mv` 后未删空目录） | 低 | 低 | AC-PKG-03 `Test-Path` |
+| `service/support` 目录残留空壳（`git mv` 后目录未被自动清理） | 低（**本轮未触发**：实测 git `2.49.0.windows.1` 在移走最后一个文件时已自行删除两目录） | 低 | AC-PKG-03；验证必须区分 **ABSENT / EMPTY / NONEMPTY** 三态（单看 `Get-ChildItem … \| Measure-Object -Line` 为 0 无法区分前两者，属真空断言） |
 | P-1 前置提交没做，导致本变更 diff 混入无关改动 | **高**（当前工作区已是该状态） | 高（G6/AC-PKG-06/AC-PKG-14 三条同时失去意义） | §0.1 列为**前置条件**而非 AC；未满足则拒绝开始实施 |
 
 ---
@@ -312,9 +312,9 @@ git diff -w <BASE>..HEAD -- "yanggu-code-generator-backend" | Select-String -Pat
 - **否决理由**：为迁就一个**由未完成迁移造成的**临时编译错误而永久扩张可见性，是把包结构问题转嫁成 API 问题；AC-PKG-06 会把这类非移动代码行捕获出来。
 - **重新评估触发条件**：若将来把策略路由表改为构造注入（需先解 §ProductGenerators 注释里那条 `TemplateGroupService → ProductGenerators → ProductGenerator → PreviewBuilder → TemplateGroupService` 回边）。
 
-### 决策 4：`service/generator` 平铺 10 个文件，暂不分子包
+### 决策 4：`service/generator` 平铺 11 个文件，暂不分子包
 - **选择**：单层平铺。
-- **理由**：10 个类、职责可用类名区分（Builder / Resolver / Handler / Generator 后缀已成体系），子包收益低于"多一层路径要解释"的成本。
+- **理由**：11 个类、职责可用类名区分（Builder / Resolver / Handler / Generator 后缀已成体系），子包收益低于“多一层路径要解释”的成本。
 - **否决方案**：`generator/render/` + `generator/catalog/`。
 - **否决理由**：`TemplateModelMapping` 同时被生成链路 `testDataModel` 与变量目录链路 `VariableCatalogServiceImpl` 共用（源码注释明写「共用」），拆两个子包后这个 record 无处安放或被迫上提，反而制造跨包引用。
 - **重新评估触发条件**：`service/generator` 文件数 > 15，或 MCP 工具面（`2026-11-12` 设计文档）落地引入第 3 类消费端时。
@@ -344,3 +344,9 @@ git diff -w <BASE>..HEAD -- "yanggu-code-generator-backend" | Select-String -Pat
 | ⚠️ **死区间** | Task 1 结尾 `BASE == HEAD`，此区间的 `BASE..HEAD` 命令恒为空 → 所有「必须无输出」型门禁**真空假通过**（pitfalls P-022 的反向形态） | 已在 plan Task 1 Step 6 显式禁用该时点跑 AC-PKG-06/07/14，并改用 `a3edf0a..<BASE>`（含 16 行真实变更）做正向演练 |
 | **环境注意** | G8 命令的中文输出在 PowerShell 控制台显示为乱码（如 `浠ｇ爜浼樺寲` = `代码优化`）。**已证实仓库内存的是正确 UTF-8**（用 `[Console]::OutputEncoding = [Text.Encoding]::UTF8` 后 `git log --format=%B` 可读），乱码只是控制台解码问题，不是 `git commit -m` 参数传递问题 | 判定可只看有无输出与行数；但排查中文前先设 `OutputEncoding`，否则会误判 message 已损坏 |
 | **流程债务** | bean 装配回归（§5.1 失败路径③）无自动化断言可用，只能靠 §8 手工步骤 1；直接断言需新增 `@SpringBootTest(contextLoads)` | 已进 §8 待自动化清单，优先级「中」；属仓库级缺口（AGENTS.md §4：后端集成测试为零） |
+| ⚠️ **陈旧 class 假绿** | 包移动后 `target/test-classes/` 仍留旧包名的 `.class`，增量编译不删，surefire 按 class 发现用例 → 新旧双跑。实测不带 `clean` 得 13 份报告 / 85 用例（含 3 份 `service.support.*`），清掉报告目录仍复现 | **所有包移动类变更的单测门禁必须 `mvn -q clean test`**（AC-PKG-05 的验证命令形式已因此修正）；建议后续沉淀进 pitfalls |
+| **文档 off-by-one** | 本 spec 的 AC-PKG-01 / §5.1 边界② / §10 决策 4 原写 main `service/generator` 共 **10** 个文件，实测 **11**（漏数 `ProductGenerators`） | 已回改本文档 4 处与 plan 1 处；实施以事实为准，未为适配错误计数而删代码 |
+| ⚠️ **工作区混入非本变更改动** | 实施期间工作区出现 `src/test/.../service/impl/VariableCatalogServiceTest.java:93` 的 `assertTrue(x != null)` → `assertNotNull(x)`（伴随静态 import 合并），属 IDE 自动优化，不在 §6.1 清单内 | **不回退**（不擅自 revert 非自己产生的改动），仅排除在暂存面外；提交一律用显式 pathspec 而非 `git add -A`；已向用户上报待定 |
+| **brief 漏了 spec 条目** | plan Task 4 Step 4 原只列三个 Generator 删 support import，遗漏 §6.1 第 13–19 项对 `ProductGeneratorTest`「另删 4 行已变同包的 `service.generator.*` import」的要求 → 照 brief 执行会留 4 行自包 import 残渣 | 已补做并重跑全部门禁（`clean test` 仍 65/65，该文件转 R097 / numstat `1 5`）；plan Step 4 已补写；**实施时应同时对照 spec §6.1 逐项打钩，不能只看 plan** |
+| **工具输出截断** | `git status --short` 在本 harness 的终端回显被截断，导致 controller 误判「工作区只剩两份文档」，由评审席发现第 3 个文件 | 列表型断言一律输出**数字**（如先赋值给变量再取 `.Count`，或走 `Measure-Object -Line`），而不是只读打印行 |
+| **AGENTS.md 既有计数过期** | `AGENTS.md` L166 写「后端 9 文件 / 前端 5 文件」，实测已是 **10 / 6**（BASE 即如此，非本变更引入） | **本次不改**：§6.1 第 20 项只授权改 L61，扩大 AGENTS.md 改动面会使 diff 与预算对不上；已登记，待单独一笔文档修正 |
