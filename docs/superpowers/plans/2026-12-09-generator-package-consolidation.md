@@ -700,10 +700,14 @@ cd F:\project\idea\self\yanggu-code-generator\yanggu-code-generator-backend; mvn
 预期（回滚后应回到迁移前的已知状态）：报出那 1 条 `initGeneratorMap` 错误。这同时反向证明了「本变更就是该错误的修复」。
 
 ```powershell
-cd F:\project\idea\self\yanggu-code-generator; git switch - refactor/generator-package-consolidation; git branch -D tmp/rollback-drill; git rev-parse HEAD
+cd F:\project\idea\self\yanggu-code-generator; git switch refactor/generator-package-consolidation; git branch -D tmp/rollback-drill; git rev-parse HEAD
 ```
 
 预期：分支切回 `refactor/generator-package-consolidation`，`tmp/rollback-drill` 被删，HEAD 仍等于 Step 6 的本变更 SHA（工作分支未被污染）。
+
+> ⚠️ **实测修正（原命令写坏了）**：此处原先写的是 `git switch - refactor/generator-package-consolidation`。`git switch -` 中的 `-` 本身就是「切回上一个分支」的完整写法，不能再跟分支名；同时传两个会报 `fatal: only one reference expected`（exit 128），结果是**停在临时分支上且 HEAD 仍是那笔 revert**，而 `git branch -D` 也会因“分支正被工作区使用”而失败。必须二选一：`git switch <branch>` 或 `git switch -`。
+>
+> 另：演练会在 `target/` 留下**回滚态的 class**（含旧包名），切回后必须 `mvn -q clean test-compile` 才拿得到真实状态（实测：clean 后 test-compile exit 0、`target` 下无 support 目录、`mvn -q clean test` 回 10 报告 / 65 用例）。这与 Ruling F15 是同一个陈旧 class 陷阱。
 
 > 回滚无需清理数据库/缓存/产物目录（spec §6.2：无 DDL、无配置项、无新增依赖）。若怀疑 `target/` 残留旧 class，用 `mvn -q clean test-compile`。
 

@@ -121,19 +121,22 @@
 | AC-PKG-02 | `src/main` + `src/test` 的 java 源码里 `service.support` 残留引用数为 **0**（基线为 23） | `(Get-ChildItem -Recurse -Path yanggu-code-generator-backend/src -Filter *.java \| Select-String -Pattern "service\.support").Count` | static | ✅ 已双向验证 | 编译前置 |
 | AC-PKG-03 | `service/support` 目录在 main 与 test 下均已消失 | `Test-Path yanggu-code-generator-backend/src/main/java/com/yanggu/code/generator/service/support; Test-Path yanggu-code-generator-backend/src/test/java/com/yanggu/code/generator/service/support` | static | ✅ 基线 True/True | 包清空 |
 | AC-PKG-04 | **后端编译从红转绿**：`mvn -q test-compile` 退出码 0 | `cd yanggu-code-generator-backend; mvn -q test-compile` | static | ✅ 基线已实测 exit 1 | 本 spec 的硬结果 |
-| AC-PKG-05 | 后端单测全绿，且 `@Test` 计数 **≥ 65** | `cd yanggu-code-generator-backend; mvn -q test` ; `(Get-ChildItem -Recurse -Path yanggu-code-generator-backend/src/test -Filter *.java \| ForEach-Object { (Select-String -Path $_.FullName -Pattern "^\s*@Test" -AllMatches).Count } \| Measure-Object -Sum).Sum` | unit | 🟡 基线被 AC-PKG-04 阻塞 | 行为不变 |
+| AC-PKG-05 | 后端单测全绿，且 `@Test` 计数 **≥ 65** | `cd yanggu-code-generator-backend; mvn -q clean test` ; `(Get-ChildItem -Recurse -Path yanggu-code-generator-backend/src/test -Filter *.java \| ForEach-Object { (Select-String -Path $_.FullName -Pattern "^\s*@Test" -AllMatches).Count } \| Measure-Object -Sum).Sum` | unit | ✅ 已实测：`mvn -q clean test` exit 0，10 份 surefire 报告 / TestsRun=65 / Failures+Errors+Skipped=0，静态 `@Test` 同为 65 | 行为不变 |
 | AC-PKG-06 | 纯移动：diff 中除 `package` / `import` / 注释行外**零代码行变动**（**务必用未转义 `\|`→`|` 版本**，权威形式见 §8） | `git diff -w <BASE>..HEAD -- "yanggu-code-generator-backend" \| Select-String -Pattern "^[+-][^+-]" \| Where-Object { $_.Line -notmatch "^[+-]\s*(package \|import \|//|/\*\|\*)" }` | static | ✅ 已双向验证 | 防夹带 |
-| AC-PKG-07 | 历史保留：14 个文件全部以 rename 呈现，无 `A`/`D` 孤立项 | `git diff -M --name-status <BASE>..HEAD \| Select-String -Pattern "^[AD]\s+.*service[\\/]support"` | static | 🟡 需 P-1 提交后跑 | 可回溯性 |
-| AC-PKG-08 | 迁移后的 `ProductGeneratorTest` 在新包下能编译并通过 —— 即 package-private 访问已随同包恢复、AC-PKG-04 的红色根因已消除 | `cd yanggu-code-generator-backend; mvn -q test "-Dtest=ProductGeneratorTest"` | unit | 🟡 基线被 AC-PKG-04 阻塞 | 可见性修复 |
+| AC-PKG-07 | 历史保留：14 个文件全部以 rename 呈现，无 `A`/`D` 孤立项 | `git diff -M --name-status <BASE>..HEAD \| Select-String -Pattern "^[AD]\s+.*service[\\/]support"` | static | ✅ 已实测：commit `ede0402` 上该命令 **无输出**，14 行均为 `rename … (95%–99%)` | 可回溯性 |
+| AC-PKG-08 | 迁移后的 `ProductGeneratorTest` 在新包下能编译并通过 —— 即 package-private 访问已随同包恢复、AC-PKG-04 的红色根因已消除 | `cd yanggu-code-generator-backend; mvn -q test "-Dtest=ProductGeneratorTest"` | unit | ✅ 已实测（全量 `clean test` 含该类 15 个用例全绿；`initGeneratorMap()` 可见性一字未改） | 可见性修复 |
 | AC-PKG-09 | `AGENTS.md` §2.1 不再声明 `support` 子包 | `Select-String -Path AGENTS.md -Pattern "support 子包"` | static | ✅ 基线命中 L61 | 文档一致 |
 | AC-PKG-10 | 门禁 pathspec 全部存活（防假绿死门禁，pitfalls P-022） | `git cat-file -e "<BASE>:yanggu-code-generator-backend/src/main/java/com/yanggu/code/generator/service/support/PreviewBuilder.java"; git cat-file -e "HEAD:yanggu-code-generator-backend/src/main/java/com/yanggu/code/generator/service/generator/PreviewBuilder.java"` 两条均 exit 0 | static | ✅ 已实测（新路径需实施后第二次验） | 门禁可信 |
 | AC-PKG-11 | 前端三门禁不退化：type-check exit 0、test 90 全绿、lint 错误数**仍为 1 且不新增** | `cd yanggu-code-generator-frontend; npm run type-check; npm run test; npm run lint` | static | ✅ 基线已实测（见 §5.3） | 无跨界污染 |
 | AC-PKG-12 | G7 凭据：diff 新增行无凭据 | `git diff <BASE>..HEAD \| Select-String -Pattern "password\s*[:=]\s*['""]?\S"` | static | ✅ 已双向验证（正则全文命中 13 行，diff 命中 0） | 安全门禁 |
 | AC-PKG-13 | G8 commit 规范：本变更全部 commit message 合规 | `git log --no-merges --format="%s" <BASE>..HEAD \| Where-Object { $_ -notmatch "^(feat\|fix\|perf\|refactor\|docs\|test\|chore\|style\|build\|revert)(\(.+\))?: " }` | static | ✅ 命令形状已验证 | 可归因 |
-| AC-PKG-14 | G6 diff 越界：实际 diff 文件集 = §6.1 清单，共 **20** 个文件 | `git diff -M --name-only <BASE>..HEAD` | static | 🟡 实施后跑 | 范围纪律 |
+| AC-PKG-14 | G6 diff 越界：实际 diff 文件集 = §6.1 清单，共 **20** 个文件 | `git diff -M --name-only <BASE>..HEAD` | static | ✅ 已实测：实现 commit `ede0402` = **恰好 20 条**（14 R + 6 M），forbidden 命中 0；文档修正另起一笔（见 §11 的 plan 不是只读快照） | 范围纪律 |
 
-**覆盖率统计**：✅ 可跑 10 条 / 🟡 待补 4 条 / ⬜ 0 条（共 14 条）。
-🟡 的 4 条均因**基线本身处于半提交状态**（AC-PKG-05/08 需 AC-PKG-04 先绿，AC-PKG-07/14 需 P-1 提交后才有可比的 commit 区间），而非缺自动化手段。
+**覆盖率统计**：✅ 可跑 13 条 / 🟡 待手工 1 条 / ⬜ 0 条（共 14 条）。
+唯一保留 🟡 的是 §5.1 失败路径③（bean 装配）——无自动化路径，已进 §8 待自动化清单，只能靠手工步骤 1。
+其余 4 条原 🟡（AC-PKG-05/07/08/14）均已在实施后转 ✅ 并附上实测数字。
+
+> ⚠️ **AC-PKG-05 的命令已加 `clean`**（实施后修正）：不带 `clean` 时 `target/test-classes` 里的旧包名 class 会被 surefire 一并执行，实测得到 13 份报告 / 85 用例的假数据（含 3 份 `service.support.*`），见 §11。
 
 ### 5.1 必须包含的三类"非 happy path"AC
 
@@ -275,15 +278,15 @@ git diff -w <BASE>..HEAD -- "yanggu-code-generator-backend" | Select-String -Pat
 
 ## 9. 交付检查清单
 
-- [ ] §0.1 P-1 / P-2 / P-3 三条前置已满足，且 `<BASE>` 已填成真实 SHA
-- [ ] §5 十四条 AC 状态不为 `⬜`；🟡 的 4 条已在实施后转 ✅ 或登记进 §8（**bean 装配③无自动化路径，属已知缺口而非本 spec 欠账**）
-- [ ] 实际 diff 与 §6.1 的 20 个文件一致，无越界（AC-PKG-14）
-- [ ] 回归承诺 §5.1 第三类四条链路逐条抽验（含显式排除的 MCP 链路）
-- [ ] §7 回滚方案已实际演练一次
-- [ ] AC-PKG-10 已逐个验过 pathspec 存活，无死路径假绿
-- [ ] 后端启动确认 `AGENTS.md` 更新后与代码一致（决策 1 的接口位置写进 §2.1）
-- [ ] SDD ledger（`progress.md`）已更新并随产物提交
-- [ ] **未自行 commit/push**：提交动作已获用户单独授权，且 message 用 `refactor(generator): 生成链路支撑类归位 service/generator 包`
+- [ ] §0.1 P-1 / P-2 / P-3 三条前置已满足，且 `<BASE>` 已填成真实 SHA（已满足：`ccca4cacda0b7ca5935d3e95ef924a39014a444e`）
+- [x] §5 十四条 AC 状态不为 `⬜`；原 🟡 的 4 条已转 ✅，仅 bean 装配（③）保留为已知缺口而非本 spec 欠账
+- [x] 实际 diff 与 §6.1 的 20 个文件一致，无越界（AC-PKG-14，实现 commit `ede0402` = 20 条）
+- [x] 回归承诺 §5.1 第三类四条链路逐条抽验（(a)(b)(d) 由 `mvn -q clean test` 65/65 守护；(c) MCP 链路显式排除）
+- [x] §7 回滚方案已实际演练一次（临时分支 `d11df96`：support 目录与 AGENTS.md L61 复原，`test-compile` 重新报出那条 `[240,26] initGeneratorMap` 错误）
+- [x] AC-PKG-10 已逐个验过 pathspec 存活，无死路径假绿（G9 OLD=0 / NEW=0；旧路径在 HEAD 已不存在 = 128）
+- [ ] 后端启动确认 `AGENTS.md` 更新后与代码一致（手工步骤 1–2 尚未执行，属待用户验证项）
+- [x] SDD ledger（`progress.md`）已更新（该目录 **已 git-ignore**，不入提交；交付证据在各 Task 报告与账本命令输出）
+- [x] **提交已获用户明确授权**（2026-12-09 用户指令“提交和推送一下吧”）；实现 commit message 为 `refactor(generator): 生成链路支撑类归位 service/generator 包`，文档修正另起一笔
 
 ---
 
