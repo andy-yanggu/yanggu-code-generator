@@ -16,9 +16,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -92,7 +90,7 @@ class VariableCatalogServiceTest {
         assertEquals(1, find(catalog, "projectTemplatePropertyData").getChildren().size());
         // 规格 4.4：项目模板目录下嵌的 TableModel 也要填，不能只填根级
         VariableNodeVO nestedTable = find(find(catalog, "tableModelList").getChildren(), "entityBaseClass");
-        assertTrue(nestedTable != null);
+        assertNotNull(nestedTable);
         VariableNodeVO tableMap = find(find(catalog, "tableModelList").getChildren(), "projectTemplatePropertyData");
         assertEquals(1, tableMap.getChildren().size());
     }
