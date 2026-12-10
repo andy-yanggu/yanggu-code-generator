@@ -18,7 +18,9 @@ body,
   padding: 0;
   width: 100%;
   height: 100%;
-  font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', '微软雅黑', Arial, sans-serif;
+  /* 不在此硬写字族：令牌见 styles/variables.scss 的 :root --el-font-family，
+     它同时覆盖 EP 自己的 --el-font-family，两处保持同一事实源 */
+  font-family: var(--el-font-family);
   font-weight: 400;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
@@ -33,4 +35,17 @@ a:hover {
   cursor: pointer;
   color: inherit;
   text-decoration: none;
+}
+
+/* 表单控件默认不继承 body 字族（UA 样式表给 button/input 写死了 Arial），
+   漏了这条会让全站按钮与输入框停在旧字形：实测补前 .el-button 拉丁串宽 148.65px（Arial），
+   新栈应为 151.62px。
+   故意用元素选择器（权重 0,0,1）：CodeMirror 编辑器、test-dialog 里的等宽区
+   都靠类选择器显式写了 font-family，仍按更高权重覆盖，不会被这里拉回比例字体。 */
+button,
+input,
+optgroup,
+select,
+textarea {
+  font-family: inherit;
 }

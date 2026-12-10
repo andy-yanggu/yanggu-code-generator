@@ -466,8 +466,10 @@ defineExpose({
 }
 
 /* 选中节点（is-current）：EP 的 highlight-current 只改背景色，图标与文字的淡蓝在这里补。
-   svg-icon 走 fill: currentColor，改父级 color 即可同步；edit-icon 有自身 color 规则不受影响 */
-:deep(.el-tree-node.is-current .custom-tree-node) {
+   svg-icon 走 fill: currentColor，改父级 color 即可同步；edit-icon 有自身 color 规则不受影响。
+   必须经 `>.el-tree-node__content` 收敛到当前行——子节点挂在兄弟分支 .el-tree-node__children 内，
+   若直接用后代选择器会顺着 .is-current 渗到所有子孙（与 EP 自身 is-current>content 同口径） */
+:deep(.el-tree-node.is-current > .el-tree-node__content .custom-tree-node) {
 	color: var(--el-color-primary);
 }
 

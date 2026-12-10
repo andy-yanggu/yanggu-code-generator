@@ -47,6 +47,98 @@
   }
 }
 
+/* ==================== 页面级表格卡片撑满可视区 ==================== */
+/* 原状：表格靠 hook 下发的 max-height: 60vh 定高，卡片高度随数据行数跳动，
+   数据少时卡片下方露出一条与内容无关的页面底色，分页条也跟着上下跳。
+   改成 flex 链：视口容器给确定高度，表格卡片吃掉剩余空间，分页固定在卡片底部。
+
+   为什么每层都要 display:flex + flex-grow，而不是简单地补一条 height:100%：
+   EP 给 .el-table 写了 `height: fit-content`，Chrome 把它当不确定尺寸，
+   子级 .el-table__inner-wrapper 自带的 height:100% 因此退化成 auto
+   （实测父框已被撑到 452.43，inner-wrapper 仍钉在内容高 437.43）；
+   同样地 .el-scrollbar 也没有高度声明。只有整条链都用 flex-basis:0 + grow，
+   确定空间才能传到表体滚动区（实测逐层验证：table/iw/body-wrapper/scrollbar/wrap 全部 412.86）。
+
+   .is-fill 由 QueryTable 挂载时判定（见该组件 onMounted）：只给页面级表格开 ——
+   弹窗外层是内容高的 el-dialog__body，没有确定空间可撑，且那边本就靠 maxHeight 做内部滚动。
+   选择器一律带 .is-fill 且限定在 .layout-card 内，不用 .layout-card > div 这类纯结构匹配：
+   那会把 iframe-container 里 v-show 隐藏的 div 一起拽成 flex（实测凭空多出 7.5px）。 */
+/* 视口容器：先拿到确定基准高度（.el-scrollbar__wrap 自身高 100%），再当 flex 容器用；
+   只给 min-height 不给 display:flex 的话，下一级 .layout-card 的 flex-grow 会因父级不是
+   flex 容器而整体失效（实测卡片纹丝不动）。
+   这里用 height 而不是 min-height：min-height 下行高内容会把容器顶高，表格只能靠
+   maxHeight: 60vh 兜底，实测 32 行时卡片变 652.05、页面反而多出 43px 可滚动；
+   改成确定高度后表格只能拿到剩余空间，多出行交给表体内部滚动 + 表头钉住，页面不再滚动。
+   内容真超过容器时（搜索区很高、卡片外还有东西）溢出会传到 .el-scrollbar__wrap 这个
+   滚动容器，依旧可达，不会裁掉 */
+.layout-scrollbar .el-scrollbar__view:has(.crud-query-table.is-fill) {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 从 .layout-card 到表格卡片之间的每一层包裹都要可撑开：
+   页面根可能是 .layout-card 的直接子级，也可能外面还套了一层 div，故写到三层。
+   ⚠ 这里刻意不用 :has(> div:has(> ...)) 这种嵌套写法：嵌套 :has() 在本机 Chrome 被判无效，
+   而分组选择器只要有一个无效就整条规则被丢弃（实测上一版写法让 .layout-card 的 flex 设定完全没生效，
+   computed display 仍是 block），改成一串不嵌套的 :has(选择器) + 限定父链深度。 */
+.layout-card:has(.crud-query-table.is-fill),
+.layout-card > div:has(.crud-query-table.is-fill),
+.layout-card > div > div:has(> .crud-query-table.is-fill),
+.crud-query-table.is-fill,
+.crud-query-table.is-fill > .layout-table-card,
+.crud-query-table.is-fill > .layout-table-card > .el-card__body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 0%;
+  min-height: 0;
+}
+
+/* 搜索卡片不参与伸缩：它必须完整显示，剩余空间全部让给表格卡片 */
+.crud-query-table.is-fill > .layout-query-card {
+  flex: 0 0 auto;
+}
+
+/* 表格本体：height 显式改成 auto 顶掉 EP 的 fit-content，maxHeight 仍作为天花板保留 */
+.crud-query-table.is-fill > .layout-table-card > .el-card__body > .el-table {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 0%;
+  min-height: 0;
+  height: auto;
+}
+
+.crud-query-table.is-fill .el-table > .el-table__inner-wrapper {
+  flex: 1 0 0%;
+  min-height: 0;
+}
+
+.crud-query-table.is-fill .el-table__body-wrapper {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.crud-query-table.is-fill .el-table__body-wrapper > .el-scrollbar {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 0%;
+  min-height: 0;
+}
+
+.crud-query-table.is-fill .el-table__body-wrapper .el-scrollbar__wrap {
+  flex: 1 0 0%;
+  min-height: 0;
+}
+
+/* 分页钉到卡片底部：margin-top:auto 吃掉剩余空间。
+   最小间距改由 padding-top 承担 —— 只写 margin-top:auto 的话，
+   表格长满时分页会直接贴在表格底线上（auto 在无剩余空间时取 0） */
+.crud-query-table.is-fill > .layout-table-card > .el-card__body > .el-pagination {
+  margin-top: auto;
+  padding-top: var(--pagination-margin-top);
+}
+
 /* ==================== 表格卡片最大化 ==================== */
 .layout-table-card {
   transition: transform var(--transition-duration-base) ease, box-shadow var(--transition-duration-base) ease;
@@ -66,4 +158,12 @@
 
 .layout-table-card.is-maximized .el-table {
   max-height: calc(100vh - 200px) !important;
+}
+
+/* 最大化时还要顶掉表体滚动区的 max-height：EP 会按 maxHeight prop 写死 inline
+   calc(-40px + 60vh)（实测 455.6），而卡片已占满 100vh、表格框已撑到 626.29，
+   两者不相等就在框内底部留下 ~130px 空白（改动前即如此，不是本次引入）。
+   上面的 flex 链已给滚动区确定高度，这里只需拆掉多余的天花板，多出行仍由内部滚动接。 */
+.layout-table-card.is-maximized .el-table__body-wrapper .el-scrollbar__wrap {
+  max-height: none !important;
 }

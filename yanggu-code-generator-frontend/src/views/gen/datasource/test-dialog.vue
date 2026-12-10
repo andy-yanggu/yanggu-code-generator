@@ -366,7 +366,7 @@ defineExpose({
 		margin: 0;
 		padding: 10px 12px;
 		overflow: auto;
-		font-family: Consolas, Monaco, monospace;
+		font-family: var(--app-font-mono);
 		font-size: 12px;
 		line-height: 1.6;
 		color: var(--el-text-color-regular);

@@ -84,14 +84,155 @@
 
 /* ==================== 表格 ==================== */
 .el-table {
-  --el-table-header-bg-color: var(--el-fill-color-light);
+  /* 表头底色与网格线都取中性面令牌，与页面底同色源；
+     EP 出厂的 --el-table-border-color 是 #ebeef5，偏蓝且比卡片边框还重 */
+  --el-table-header-bg-color: var(--app-surface-header);
+
+  /* 表头文字取 rgba(0, 0, 0, .75)：叠在 #f7f8fa 上合成 rgb(62,62,62)，比正文 primary（rgb(48,49,51)）
+     浅一档，方向是「数据最重、列名退后」；分层靠字重与这点色差，不靠加深压人。
+     两个已实测排除的取值，别再试回去：
+     - .83：合成 rgb(42,42,43) 比正文还深，层级方向会反过来（只是从字重倒挂换成颜色倒挂）；
+     - .60（EleAdmin 的 #0009）：单看数值是照抄了，观感却不对，原因见下面字重那条注释。
+     正文保持 primary 不变（对方是 rgba(0,0,0,.88)，合成 rgb(31,31,31)，与 #303133 只差 17 个灰阶）。
+     下面 html.dark 的覆盖是本行前提 —— alpha 黑在暗色下不可读，不要拆掉。 */
+  --el-table-header-text-color: rgba(0, 0, 0, 0.75);
+  --el-table-text-color: var(--el-text-color-primary);
+  --el-table-border-color: var(--app-hairline);
+
+  /* 数字等宽保险，不是在校对一个看得见的问题。实测（本机 Windows）：
+     - 旧栈下真实混排数字串本来就没有逐位漂移（'2025-03-14 09:45:29' 与把 1 换成 0 的同为 130px），
+       所以表格数字列并没有因字宽错位；
+     - 本行确实生效：旧栈下 1×10 由 68.518px 变 77.866px（但那只出现在同一字形连续重复的测量场景）；
+     - 低层写法 font-feature-settings:"tnum" 本机量不出变化，别把本行换成它。
+     真正的价值在 macOS：SF Pro 的 '1' 确实更窄，这里作为跨平台兜底。 */
+  font-variant-numeric: tabular-nums;
+}
+
+/* 表头字重 500，且不要指望用 600 换来「加粗一点」。
+   本机中文命中微软雅黑，它只有 400 / 700 两个物理字重；按 CSS 字体匹配规则，
+   500 向下落到 Regular，550～700 全部向上落到 Bold —— 中间那一档根本不存在。
+   canvas 墨水量实测（「创建时间」）：400=500=432834，550=600=650=700=694099，一跳 60%。
+   西文反而有三档（Segoe UI 的 500/600 同为 Semibold），所以表头里的数字与英文不会变，
+   变粗感全部来自中文 —— 这也是「600 太粗、500 太淡」两头都不合适的真正原因。
+   对照 EleAdmin：它 computed 也是 600，但字体栈里没写 Microsoft YaHei，中文落到默认 sans-serif
+   兜底（本机那个字体有 Medium 档），其 Bold 墨量 594209，比雅黑 Bold 轻 17% ——
+   所以照抄字重数值并不等于照抄观感。要真拿到中间档只能换字体，已评估后放弃（依赖本机装了什么）。
+   与 EP 同权重声明，本文件晚于 element-plus/dist/index.css 引入。 */
+.el-table thead th {
+  font-weight: 500;
+}
+
+/* 上面那个 alpha 黑的前提：暗色下必须整体换成浅色实色。
+   rgba(0,0,0,.75) 压在 --app-surface-header(#1c1f26) 上几乎不可读，
+   且暗色下 --el-text-color-* 本身已是浅色，再乘 alpha 只会越乘越暗。
+   取 --el-text-color-regular（暗色实测 #cfd3dc / rgb(207,211,220)），
+   与正文 rgb(229,234,243) 仍保持「表头退一档」的方向。
+   选择器必须写全 `html.dark .el-table`：这些变量是在 .el-table 上就近生效的，
+   只挂 `html.dark` 的同名声明抢不过它（实测会静默无效）。 */
+html.dark .el-table {
   --el-table-header-text-color: var(--el-text-color-regular);
 }
 
 /* ==================== 分页 ==================== */
 .el-pagination {
+  /* EP 出厂把 --el-pagination-border-radius 写死 2px（不吃 --el-border-radius-base），
+     于是页码成了全站唯一一个 2px 圆角的控件，与同排的每页条数下拉框、跳页输入框（都是 6px）明显脱节 */
+  --el-pagination-border-radius: var(--app-radius-base);
+
+  /* 页码框 32 → 24 见方。宽和高必须一起改：EP 的 .el-pager li 是
+     `min-width: var(--el-pagination-button-width)` + `height: var(--el-pagination-button-height)`，
+     只压高度会得到 32×24 的横扁框，比原来更难看。
+     对照实测：EleAdmin 整条分页（页码 / 前后按钮 / sizes 下拉 / jumper 输入框）统一 24px 高，
+     且字号仍是 14px —— 所以没走 size="small"（那会把字号拖到 --el-pagination-font-size-small: 12px）。 */
+  --el-pagination-button-width: 24px;
+  --el-pagination-button-height: 24px;
+
+  /* 同排两个控件的尺寸变量：jumper 的 input 盒高由 --el-component-size 推导
+     （inner 22px = 24 - 2，加 wrapper 上下各 1px → 整盒 24），压这一个就够。
+     sizes 下拉是例外，它不吃这个变量，见下面那条单独规则。 */
+  --el-component-size: 24px;
+
   margin-top: var(--pagination-margin-top);
-  justify-content: flex-end;
+  /* 整组居中而不是右对齐：.el-pagination 是 display:flex 且 .el-pager 没有 flex-grow
+     （EP 出厂只给它 font-size/list-style/margin/padding/user-select），
+     所以这一条直接把 total / sizes / prev / pager / next / jumper 当成一簇推到中间，
+     不必再逐个补 margin。弹窗内的分页共用这条全局规则，行为一致。 */
+  justify-content: center;
+}
+
+/* sizes 下拉必须单独压：EP 出厂把 .el-select__wrapper 写成硬编码
+   `min-height: 32px; padding: 4px 12px; line-height: 24px`，一个变量都不吃
+   （theme-chalk 里 min-height 只出现 32/40/24 三处，分属 default/large/small 三个类，
+   而分页内部的 select 由 el-pagination 的 size 统一驱动，无法单独给它 small）。
+   32 = 24 行高 + 上下各 4，所以 min-height 与上下 padding 要一起改：
+   只压 min-height 会被 padding 顶回 32（实测注入 --el-component-size 后 jumper 到 24、sizes 仍 32）。 */
+.el-pagination__sizes .el-select__wrapper {
+  min-height: 24px;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+/* 页码改描边式：is-background 的灰底填充 + 当前页实心主色块，视觉重量压过了表格数据。
+   线条用 inset box-shadow 而不是 border：
+   1. .el-pager li 的 height 与 line-height 相等（都是 --el-pagination-button-height），
+      真加 1px border 会让文字基线下漂；
+   2. 工具栏同类控件靠 is-link，EP 会把它的 border-color 重置为 transparent。
+   box-shadow 不参与布局，两处都不会扰动 EP 那组居中参数。 */
+.el-pagination.is-background .btn-next,
+.el-pagination.is-background .btn-prev,
+.el-pagination.is-background .el-pager li {
+  background-color: transparent;
+}
+
+/* 描边只给页码，前后翻页按钮保持裸箭头：一簇里若首尾两个按钮也画框，
+   会被读成「五个同级方块」而不是「一组页码 + 两个导航箭头」；
+   sizes 下拉与 jumper 输入框自带 EP 的框体，无需再补 */
+.el-pagination.is-background .el-pager li {
+  box-shadow: inset 0 0 0 1px var(--app-hairline);
+}
+
+.el-pagination.is-background .btn-next:hover:not(.is-disabled),
+.el-pagination.is-background .btn-prev:hover:not(.is-disabled),
+.el-pagination.is-background .el-pager li:hover:not(.is-disabled):not(.is-active) {
+  color: var(--el-color-primary);
+}
+
+.el-pagination.is-background .el-pager li:hover:not(.is-disabled):not(.is-active) {
+  box-shadow: inset 0 0 0 1px var(--el-color-primary-light-5);
+}
+
+.el-pagination.is-background .btn-next.is-active,
+.el-pagination.is-background .btn-prev.is-active,
+.el-pagination.is-background .el-pager li.is-active {
+  background-color: transparent;
+  color: var(--el-color-primary);
+}
+
+.el-pagination.is-background .el-pager li.is-active {
+  box-shadow: inset 0 0 0 1px var(--el-color-primary);
+  /* 出厂的 `.el-pager li.is-active { font-weight: bold }` 是为实心色块设计的；
+     现在当前页只剩描边 + 主色字，再叠 700 会让一个数字比表格正文重得多。
+     实测 EleAdmin 的当前页就是 400，靠描边与颜色区分已足够 */
+  font-weight: 400;
+}
+
+/* 禁用态（第 1 页的「上一页」几乎必现）：EP 会给它填 --el-disabled-bg-color，
+   不覆盖则一圈描边里夹着一块灰底，与剩下的页码不是一个控件。
+   选择器必须照 EP 那组同时给 .is-disabled 和 :disabled：btn-prev 禁用时走的是
+   原生 disabled 属性，只写 .is-disabled 会落空（实测底色仍为 #f5f7fa） */
+.el-pagination.is-background .btn-next.is-disabled,
+.el-pagination.is-background .btn-next:disabled,
+.el-pagination.is-background .btn-prev.is-disabled,
+.el-pagination.is-background .btn-prev:disabled,
+.el-pagination.is-background .el-pager li.is-disabled,
+.el-pagination.is-background .el-pager li:disabled {
+  background-color: transparent;
+  color: var(--el-pagination-button-disabled-color);
+}
+
+.el-pagination.is-background .el-pager li.is-disabled,
+.el-pagination.is-background .el-pager li:disabled {
+  box-shadow: inset 0 0 0 1px var(--el-disabled-border-color);
 }
 
 /* ==================== 表单 ==================== */
@@ -151,6 +292,10 @@
 
 /* ==================== 卡片 ==================== */
 .el-card {
+  /* EP 把 --el-card-border-radius 写死在 .el-card 规则内部（4px），:root 的同名声明会被它遮蔽，
+     所以卡片圆角必须在同样作用在 .el-card 上才能赢（同权重，本文件晚引入） */
+  --el-card-border-radius: var(--app-radius-panel);
+
   &:not(:first-child) {
     margin-top: var(--card-gap);
   }

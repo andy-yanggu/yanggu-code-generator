@@ -44,7 +44,6 @@
 			v-bind="tableBindAttrs"
 			:data="data"
 			:max-height="maxHeight"
-			border
 			:row-key="rowKey"
 			@selection-change="(s: any[]) => emit('selectionChange', s)"
 			@sort-change="(s: any) => emit('sortChange', s)"
@@ -95,7 +94,7 @@
 			:page-size="pagination.size"
 			:total="pagination.total"
 			background
-			layout="total, sizes, prev, pager, next, jumper"
+			layout="total, prev, pager, next, sizes, jumper"
 			@size-change="(s: number) => emit('sizeChange', s)"
 			@current-change="(p: number) => emit('pageChange', p)"
 		></el-pagination>
@@ -232,7 +231,8 @@ const toColumnProps = (col: TableFieldSchema): Record<string, any> => {
 		if (col.width) result.width = col.width
 		if (col.minWidth) result.minWidth = col.minWidth
 		if (col.fixed) result.fixed = col.fixed
-		result.align = col.align ?? columnDefaults.align
+		// 分组父表头是跨列的标题而非数据，居中；叶子列走数据列默认（左对齐）
+		result.align = col.align ?? 'center'
 		if (col.headerAlign) result.headerAlign = col.headerAlign
 		return result
 	}
@@ -285,12 +285,17 @@ defineExpose({ tableRef, cardRef })
 	margin-left: auto;
 }
 .table-tool-bar-right :deep(.icon-button) {
-	background-color: var(--el-fill-color);
-	border-radius: 6px;
+	background-color: var(--el-bg-color);
+	border-radius: var(--app-radius-base);
 	padding: 6px;
+	/* 描边用 inset box-shadow 而不是 border：这些按钮是 el-button.is-link，
+	   EP 的 `.el-button.is-link:not(.is-disabled):hover` 会把 border-color 重置为 transparent，
+	   真边框会在 hover 那一刻直接消失；box-shadow 不参与布局，也不会改变按钮现有尺寸 */
+	box-shadow: inset 0 0 0 1px var(--app-hairline);
 }
 .table-tool-bar-right :deep(.icon-button:not(.is-disabled):hover) {
-	background-color: var(--el-fill-color-dark);
+	background-color: var(--el-bg-color);
+	box-shadow: inset 0 0 0 1px var(--el-color-primary-light-5);
 }
 :deep(.el-divider--vertical) {
 	margin: 0 0;

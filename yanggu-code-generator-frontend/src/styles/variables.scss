@@ -1,4 +1,50 @@
 :root {
+  /* ==================== 字体栈 ==================== */
+  /* 全站唯一真源：reset.scss 的 body 与 EP 自身的 --el-font-family 都读这一条，
+     避免“改了 body 但直接用 var(--el-font-family) 的组件仍是旧栈”。
+     旧栈 'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB',
+     'Microsoft YaHei', '微软雅黑', Arial 是 2013 年 Bootstrap 那一套：Windows 上前三档都不存在，
+     正文实际由 Arial 服务，字形陈旧；裸 '微软雅黑' 又与 'Microsoft YaHei' 同指一字族，属历史冗余。
+     新栈让 'Segoe UI' 先命中（本机系统 UI 字体），Arial 退到末尾只做度量兼容兜底。
+     回归面：本机日期串宽 130px → 126.759px（约 -2.5%），换栈会全站微调文字宽度，
+     固定宽度列可能有 1~2px 的溢出或留白变化 —— 这是本项唯一需要盯的副作用。 */
+  --el-font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', Arial, sans-serif;
+
+  /* ==================== 等宽字体栈 ==================== */
+  /* 排序依据本机实测（宽度签名法）：Cascadia Code = 58.6px/10字、Consolas = 55.0px 均存在；
+     JetBrains Mono / Menlo / SF Mono / Liberation Mono 均不存在（并回退到默认字体）。
+     不列在这串里的 generic monospace 实测解析为 Courier New（行宽 60.0、带衬线），
+     而 CodeMirror 内置主题恰好把 .cm-scroller 写成了 monospace —— 代码编辑器是这个产品的门面，
+     停在 Courier New 上很亏。
+     取 Cascadia Code 优先：Win11 自带、现代无衬线；注意它带编程连字（>= != -> 会合成单个字形），
+     若不希望模板里出现连字，把首项换成 'Cascadia Mono' 即可（度量相同）。 */
+  --app-font-mono: 'Cascadia Code', 'JetBrains Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace;
+
+  /* 同时用 EP 的命名暴露一份：variable-panel/panel-body.vue 里两处
+     var(--el-font-family-mono, Consolas, Monaco, monospace) 此前一直在走兜底（该变量从未定义），
+     补上定义即自动生效，无需改组件 */
+  --el-font-family-mono: var(--app-font-mono);
+
+  /* ==================== 圆角 ==================== */
+  /* 这里覆盖 EP 的 --el-border-radius-base 是安全的：本文件在 main.ts 里晚于
+     element-plus/dist/index.css 引入，同权重 (:root) 后来者胜。
+     但卡片圆角不能在此处覆盖：EP 把 --el-card-border-radius 定义在 .el-card 规则内部，
+     会遮蔽 :root 的同名声明，因此它归 element.scss 的 .el-card 块管。 */
+  --app-radius-base: 6px;
+  --app-radius-panel: 10px;
+  --el-border-radius-base: var(--app-radius-base);
+
+  /* ==================== 中性面 ==================== */
+  /* 页面底 / 表头 / 发丝线必须同色源。原状页面底 #f2f3f5 偏冷、表头 #f5f7fa 偏蓝，
+     两个灰阶不同源，会把版面切成无意义的碎块。
+     表头取「几乎看不出比白卡深」的一档：卡片头与表头的层级该由发丝线 + 字重来承担，
+     底色一旦压重，表格就被切成一条条灰带，视线先在色块上打折才轮到数据。
+     （上一版取 #eef0f4 是走偏了：同色源只保证灰阶同族，不等于必须更深一档。）
+     下面只是日间默认值，夜间在 html.dark 里整体换一档。 */
+  --app-surface-page: #f5f6f8;
+  --app-surface-header: #f7f8fa;
+  --app-hairline: #e8eaef;
+
   /* ==================== 过渡动画 ==================== */
   --transition-duration-fast: 0.15s;
   --transition-duration-base: 0.3s;
@@ -43,8 +89,41 @@
 
 /* 日间模式 */
 html.light {
+  /* 品牌主色：靛蓝 #3b5bdb。原状是 EP 出厂的 #409eff，且全站没有一处覆盖 ——
+     出厂蓝等于「没做过设计」，是模板感的第一来源。白字对比度 5.7:1，达 WCAG AA。 */
+  --el-color-primary: #3b5bdb;
+
+  /* EP 的 light-N / dark-2 色阶是构建期用 mix() 算死的，只改 --el-color-primary
+     它们不会跟着变，hover / active / 菜单选中态仍是出厂蓝，必须逐个重算。
+     混合模型与 EP 源码一致：light-N = 主色占 (100-N*10)% 与白混合；dark-2 = 与黑混合 20%。 */
+  --el-color-primary-dark-2: color-mix(in srgb, var(--el-color-primary) 80%, #000);
+  --el-color-primary-light-3: color-mix(in srgb, var(--el-color-primary) 70%, #fff);
+  --el-color-primary-light-5: color-mix(in srgb, var(--el-color-primary) 50%, #fff);
+  --el-color-primary-light-7: color-mix(in srgb, var(--el-color-primary) 30%, #fff);
+  --el-color-primary-light-8: color-mix(in srgb, var(--el-color-primary) 20%, #fff);
+  --el-color-primary-light-9: color-mix(in srgb, var(--el-color-primary) 10%, #fff);
+
+  --el-bg-color-page: var(--app-surface-page);
 }
 
 /* 夜间模式 */
 html.dark {
+  /* 同一色相在暗底上必须提明度：#3b5bdb 压在 #141414 上只有 3.2:1，正文会糊掉 */
+  --el-color-primary: #5b78ea;
+
+  /* 暗色下 EP 的 light-N 是与 #141414 混合而不是与白混合：
+     与白混合会得到一片发灰的浅蓝，选中态背景会亮过正文，层级倒挂。 */
+  --el-color-primary-dark-2: color-mix(in srgb, var(--el-color-primary) 80%, #000);
+  --el-color-primary-light-3: color-mix(in srgb, var(--el-color-primary) 70%, #141414);
+  --el-color-primary-light-5: color-mix(in srgb, var(--el-color-primary) 50%, #141414);
+  --el-color-primary-light-7: color-mix(in srgb, var(--el-color-primary) 30%, #141414);
+  --el-color-primary-light-8: color-mix(in srgb, var(--el-color-primary) 20%, #141414);
+  --el-color-primary-light-9: color-mix(in srgb, var(--el-color-primary) 10%, #141414);
+
+  /* 表头底色与日间同思路：只比卡片底亮一档，靠线条和字重分层，不靠色块 */
+  --app-surface-page: #16181d;
+  --app-surface-header: #1c1f26;
+  --app-hairline: #2e323b;
+
+  --el-bg-color-page: var(--app-surface-page);
 }

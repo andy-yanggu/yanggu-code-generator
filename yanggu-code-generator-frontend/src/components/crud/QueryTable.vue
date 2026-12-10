@@ -1,5 +1,5 @@
 <template>
-	<div>
+	<div ref="rootRef" class="crud-query-table" :class="{ 'is-fill': isFillHeight }">
 		<!-- 搜索表单：无搜索项时整块不渲染，避免只剩「查询/重置」按钮的空卡片 -->
 		<search-form
 			v-if="hasSearchFields"
@@ -119,8 +119,16 @@ const searchFieldSlots = computed(() => splitSlotNames('query-'))
 const hasSearchFields = computed(() => props.tableHook.search.fields.length > 0)
 
 // 暴露 DataTable 引用，供外层穿透访问 el-table（如 toggleRowSelection）
+const rootRef = ref<HTMLElement>()
 const dataTableRef = ref()
 const searchFormRef = ref()
+
+/**
+ * 是否参与「卡片撑满可视区」布局（具体规则见 layout.scss）。
+ * 默认 false：撑满只在确认不在弹窗内时才开，宁可不撑也不要破坏弹窗里
+ * 已经调好的 maxHeight 内部滚动，判定在 onMounted 里完成。
+ */
+const isFillHeight = ref(false)
 
 // 实例接线：selection.clear() 需要调表格实例的 clearSelection() 才能真正清掉内部
 // selection store（reserveSelection 模式下已删除的行不会自行剔除）；
@@ -129,6 +137,11 @@ const searchFormRef = ref()
 // 放在 onMounted：此时 DataTable / SearchForm 均已挂载，defineExpose 的 ref 经 proxyRefs 自动解包。
 // 无搜索项时 SearchForm 不渲染，searchFormRef 为 undefined，hook 侧 reset 的 ?. 守卫会安全跳过
 onMounted(() => {
+	// 卡片撑满只对页面级表格开：弹窗里的 QueryTable 外层是内容高的 el-dialog__body，
+	// 没有确定高度可撑；且那边是靠 maxHeight 让表格内部滚动，再叠一层撑满只会把
+	// 整个弹窗变成第二个滚动区（import.vue 的 450px 就是这么调出来的）。
+	// 放在 onMounted：此时根节点已入 DOM，closest 能可靠命中外层 .el-dialog
+	isFillHeight.value = !rootRef.value?.closest('.el-dialog')
 	props.tableHook.selection.bindTable(dataTableRef.value?.tableRef)
 	props.tableHook.search.bindForm(searchFormRef.value)
 })

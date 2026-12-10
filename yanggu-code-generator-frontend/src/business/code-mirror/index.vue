@@ -43,7 +43,11 @@ const customStyle = EditorView.theme({
 		overflow: 'visible'
 	},
 	'.cm-scroller': {
-		overflow: 'visible'
+		overflow: 'visible',
+		// 内置主题把这里写成了 generic monospace（@codemirror/view baseTheme），本机实测解析为
+		// Courier New（行宽 60.0、带衬线的等宽体）。用 var 引用令牌而不是硬写字族，
+		// 字族定义仍集中在 styles/variables.scss 的 :root --app-font-mono
+		fontFamily: 'var(--app-font-mono)'
 	}
 })
 

@@ -191,10 +191,10 @@ const fields: CrudField[] = [
 	{ key: 'divider-basic', label: '基础信息', inForm: true, form: { display: 'bare' } },
 	{
 		key: 'projectId',
-		label: '所属项目',
+		label: '项目',
 		inSearch: true,
 		inForm: true,
-		form: { ruleList: [{ required: true, message: '所属项目不能为空', trigger: 'blur' }] }
+		form: { ruleList: [{ required: true, message: '项目不能为空', trigger: 'blur' }] }
 	},
 	{ key: 'moduleName', label: '所属模块', inForm: true },
 	{ key: 'projectName', label: '项目名称', inTable: true },

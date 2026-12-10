@@ -18,7 +18,13 @@ export const MIN_LOADING_MS = 400
 
 // 表格
 export const DEFAULT_TABLE_MAX_HEIGHT = '60vh'
-export const DEFAULT_TABLE_COLUMN_OPTIONS = { align: 'center', showOverflowTooltip: true } as const satisfies Partial<TableFieldSchema>
+/**
+ * 数据列默认左对齐。此前一刀切 center，而内置结构列（序号 / 勾选 / 操作 / 时间）
+ * 在 use-crud-table 的工厂函数里已显式写了 align: 'center'，所以改默认值只会命中
+ * 由 fields 派生的数据列 —— 长文本（包名、描述、URL）居中会把每行起止位置打散，
+ * 扫读时是一片锯齿，这是数据表格观感的第一杀手。
+ */
+export const DEFAULT_TABLE_COLUMN_OPTIONS = { align: 'left', showOverflowTooltip: true } as const satisfies Partial<TableFieldSchema>
 
 // 分页
 export const DEFAULT_PAGE_SIZES: number[] = [10, 20, 50, 100, 200]
