@@ -45,6 +45,12 @@
   --app-surface-header: #f7f8fa;
   --app-hairline: #e8eaef;
 
+  /* 比发丝线重一档的「分区线」，目前只用于表头与数据区的边界。
+     两个约束：日间必须比 hairline 深、夜间必须比 hairline 亮（方向相反，见 html.dark）；
+     取值不自创，直接取 EP 中性灰阶的上一档 --el-border-color(#dcdfe6)，与 hairline(#e8eaef)
+     每通道差 9～12，靠 2px 厚度而不是靠压深来获得存在感。 */
+  --app-hairline-strong: #dcdfe6;
+
   /* ==================== 过渡动画 ==================== */
   --transition-duration-fast: 0.15s;
   --transition-duration-base: 0.3s;
@@ -124,6 +130,10 @@ html.dark {
   --app-surface-page: #16181d;
   --app-surface-header: #1c1f26;
   --app-hairline: #2e323b;
+
+  /* 暗色下分区线要往亮里走（压深在 #1c1f26 上会直接隐入背景），
+     与表头底 #1c1f26 每通道差 ～30，比正文底可见但不抢字。 */
+  --app-hairline-strong: #3a3f4a;
 
   --el-bg-color-page: var(--app-surface-page);
 }
