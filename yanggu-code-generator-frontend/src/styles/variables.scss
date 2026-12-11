@@ -2,13 +2,16 @@
   /* ==================== 字体栈 ==================== */
   /* 全站唯一真源：reset.scss 的 body 与 EP 自身的 --el-font-family 都读这一条，
      避免“改了 body 但直接用 var(--el-font-family) 的组件仍是旧栈”。
-     旧栈 'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB',
-     'Microsoft YaHei', '微软雅黑', Arial 是 2013 年 Bootstrap 那一套：Windows 上前三档都不存在，
-     正文实际由 Arial 服务，字形陈旧；裸 '微软雅黑' 又与 'Microsoft YaHei' 同指一字族，属历史冗余。
-     新栈让 'Segoe UI' 先命中（本机系统 UI 字体），Arial 退到末尾只做度量兼容兜底。
-     回归面：本机日期串宽 130px → 126.759px（约 -2.5%），换栈会全站微调文字宽度，
-     固定宽度列可能有 1~2px 的溢出或留白变化 —— 这是本项唯一需要盯的副作用。 */
-  --el-font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', Arial, sans-serif;
+     拉丁按 'Segoe UI' 先命中（本机系统 UI 字体），Arial 退到末尾只做度量兼容兜底。
+     【关键：故意不写任何中文字体名】原栈里有 'PingFang SC' / 'Hiragino Sans GB' / 'Microsoft YaHei'，
+     其中 'Microsoft YaHei' 只有 400/700 两个物理字重（500 塌回 Regular、600 直接跳 Bold），
+     会把中文钉死在两档、表头加粗观感发硬。去掉这三个名字后，中文经 Segoe UI/Roboto/Arial
+     （均无中文字形）落到 `sans-serif` 兜底 —— 本机该兜底字体有真实中间档（14px canvas 墨量
+     实测 400=113644 / 500=140952 / 600=700=173290，三档），这是复刻 EleAdmin 表头自然感的机制。
+     已接受的代价（本次决策明确选它）：中文渲染从此依赖本机 sans-serif 所命中的字体，跨机器不可控，
+     换机器若无中间档则表头回落到两档粗体。表单控件经 reset.scss 的 `font-family: inherit` 一并继承。
+     回归面：换栈会全站微调拉丁文字宽度（本机日期串宽实测约 -2.5%），固定宽度列可能有 1~2px 溢出或留白变化。 */
+  --el-font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
 
   /* ==================== 等宽字体栈 ==================== */
   /* 排序依据本机实测（宽度签名法）：Cascadia Code = 58.6px/10字、Consolas = 55.0px 均存在；
