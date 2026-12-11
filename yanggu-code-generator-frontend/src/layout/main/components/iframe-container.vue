@@ -1,15 +1,15 @@
 <template>
-	<!-- 缓存池化（v-show控制展示和隐藏） -->
+	<!-- 缓存池化（v-show控制展示和隐藏）：渲染池条目自己的固定组件，不能借 router-view —— -->
+	<!-- router-view 解析的是当前路由的组件，当前页是业务菜单时会把整份当前页组件重复实例化成幽灵副本（重复请求 + 数据干扰） -->
 	<transition-group name="slide" tag="div">
 		<div v-for="item in cacheStore.iframeCacheList" v-show="route.fullPath === item.fullPath" :key="`iframe-${item.fullPath}`">
-			<router-view v-slot="{ Component }">
-				<component :is="Component" :iframe-src="item.src" :cache="true"></component>
-			</router-view>
+			<iframe-page :iframe-src="item.src" :cache="true"></iframe-page>
 		</div>
 	</transition-group>
 </template>
 
 <script setup lang="ts">
+import IframePage from '@/components/router/iframe-page.vue'
 import { useCacheStore, useMenuPreferenceStore } from '@/store'
 
 const cacheStore = useCacheStore()
