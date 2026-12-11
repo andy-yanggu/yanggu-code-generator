@@ -114,7 +114,7 @@
 					></setting-item>
 				</el-collapse-item>
 				<el-collapse-item title="菜单偏好设置" name="menuPreference">
-					<menu-preference-section></menu-preference-section>
+					<menu-preference-section-v2></menu-preference-section-v2>
 				</el-collapse-item>
 			</el-collapse>
 		</el-scrollbar>
@@ -133,7 +133,7 @@ import { MENU_EXPAND_WIDTH, MENU_FOLD_WIDTH } from '@/config'
 import { MenuInfo, NavbarTag } from '@/types'
 import { cacheChangeBus, hideTabChangeBus, titleChangeBus } from '@/utils/event-bus'
 import SettingItem from '@/layout/navbar/components/system-setting-item.vue'
-import MenuPreferenceSection from '@/layout/navbar/components/menu-preference-section.vue'
+import MenuPreferenceSectionV2 from '@/layout/navbar/components/menu-preference-section-v2.vue'
 import IconTextTooltip from '@/components/icon-text-tooltip/index.vue'
 import IconButton from '@/components/icon-button/index.vue'
 
@@ -350,7 +350,7 @@ const handlerResetSystemSetting = () => {
 			background-color: var(--el-fill-color-light);
 			font-size: 14px;
 		}
-		// 内容区留白：用子代链限定只命中顶层分组，避免穿透到 menu-preference-section 内嵌的 dir-collapse
+		// 内容区留白：用子代链限定只命中顶层分组，避免穿透到 menu-preference-section-v2 内嵌的 dir-collapse
 		> .el-collapse-item__wrap > .el-collapse-item__content {
 			padding: 20px;
 		}
