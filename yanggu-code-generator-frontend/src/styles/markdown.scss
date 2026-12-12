@@ -1,0 +1,244 @@
+/* ============================================================
+   Markdown 渲染排版（主页 README 用）
+   色值全部走 Element Plus 的 --el-* 变量，随 html.dark/html.light 自动切换，
+   不再需要为暗色单独维护一套；highlight.js token 另用 --md-hl-* 变量集中定义。
+   ============================================================ */
+
+:root {
+	/* 代码块底 / 行内码底：日间取比页面底略深的一档 */
+	--md-code-bg: #f6f7f9;
+	--md-code-inline-bg: rgba(125, 135, 155, 0.14);
+	/* highlight.js token 配色（日间） */
+	--md-hl-comment: #8a919e;
+	--md-hl-keyword: #a626a4;
+	--md-hl-string: #50a14f;
+	--md-hl-number: #986801;
+	--md-hl-title: #4078f2;
+	--md-hl-attr: #c18401;
+	--md-hl-literal: #d19a66;
+}
+
+html.dark {
+	--md-code-bg: #1b1e24;
+	--md-code-inline-bg: rgba(158, 168, 190, 0.18);
+	--md-hl-comment: #7f8896;
+	--md-hl-keyword: #c678dd;
+	--md-hl-string: #98c379;
+	--md-hl-number: #d19a66;
+	--md-hl-title: #61afef;
+	--md-hl-attr: #e5c07b;
+	--md-hl-literal: #56b6c2;
+}
+
+.markdown-body {
+	color: var(--el-text-color-primary);
+	font-size: 15px;
+	line-height: 1.75;
+	word-break: break-word;
+
+	h1,
+	h2,
+	h3,
+	h4,
+	h5,
+	h6 {
+		margin: 1.6em 0 0.8em;
+		font-weight: 600;
+		line-height: 1.3;
+		color: var(--el-text-color-primary);
+	}
+
+	h1 {
+		margin-top: 0;
+		font-size: 1.9rem;
+		padding-bottom: 0.4em;
+		border-bottom: 1px solid var(--el-border-color-lighter);
+	}
+
+	h2 {
+		font-size: 1.5rem;
+		padding-bottom: 0.35em;
+		border-bottom: 1px solid var(--el-border-color-lighter);
+	}
+
+	h3 {
+		font-size: 1.25rem;
+	}
+
+	h4 {
+		font-size: 1.1rem;
+	}
+
+	p {
+		margin: 0.8em 0;
+	}
+
+	a {
+		color: var(--el-color-primary);
+		text-decoration: none;
+
+		&:hover {
+			text-decoration: underline;
+		}
+	}
+
+	strong {
+		font-weight: 600;
+		color: var(--el-text-color-primary);
+	}
+
+	ul,
+	ol {
+		margin: 0.8em 0;
+		padding-left: 1.6em;
+	}
+
+	li {
+		margin: 0.35em 0;
+	}
+
+	li > p {
+		margin: 0.3em 0;
+	}
+
+	blockquote {
+		margin: 1em 0;
+		padding: 0.4em 1em;
+		color: var(--el-text-color-secondary);
+		border-left: 4px solid var(--el-color-primary-light-5);
+		background-color: var(--el-fill-color-light);
+	}
+
+	hr {
+		margin: 1.8em 0;
+		border: none;
+		border-top: 1px solid var(--el-border-color-lighter);
+	}
+
+	/* 行内代码 */
+	code {
+		margin: 0 2px;
+		padding: 0.15em 0.4em;
+		font-family: var(--app-font-mono);
+		font-size: 0.9em;
+		background-color: var(--md-code-inline-bg);
+		border-radius: var(--app-radius-base);
+	}
+
+	/* 代码块：整体覆盖行内 code 的 margin/背景 */
+	pre {
+		margin: 1em 0;
+		padding: 14px 16px;
+		overflow-x: auto;
+		background-color: var(--md-code-bg);
+		border: 1px solid var(--el-border-color-lighter);
+		border-radius: var(--app-radius-base);
+
+		code {
+			margin: 0;
+			padding: 0;
+			font-size: 13.5px;
+			line-height: 1.6;
+			background-color: transparent;
+			border-radius: 0;
+			white-space: pre;
+		}
+	}
+
+	/* 表格：README 大量使用，给发丝线 + 表头底色（同页面其它区域色源） */
+	table {
+		width: 100%;
+		margin: 1em 0;
+		border-collapse: collapse;
+		font-size: 14px;
+
+		th,
+		td {
+			padding: 8px 12px;
+			border: 1px solid var(--el-border-color-lighter);
+			text-align: left;
+		}
+
+		th {
+			font-weight: 600;
+			background-color: var(--app-surface-header);
+		}
+
+		tr:nth-child(2n) td {
+			background-color: var(--el-fill-color-lighter);
+		}
+	}
+
+	img {
+		max-width: 100%;
+		border-radius: var(--app-radius-base);
+	}
+}
+
+/* ============================================================
+   highlight.js token 配色（不用其官方 theme，改用主题变量，明暗自动切）
+   ============================================================ */
+.markdown-body .hljs {
+	color: var(--el-text-color-primary);
+}
+
+.markdown-body {
+	.hljs-comment,
+	.hljs-quote {
+		color: var(--md-hl-comment);
+		font-style: italic;
+	}
+
+	.hljs-keyword,
+	.hljs-selector-tag,
+	.hljs-literal,
+	.hljs-doctag,
+	.hljs-name {
+		color: var(--md-hl-keyword);
+	}
+
+	.hljs-string,
+	.hljs-regexp,
+	.hljs-addition,
+	.hljs-template-variable {
+		color: var(--md-hl-string);
+	}
+
+	.hljs-number,
+	.hljs-symbol,
+	.hljs-bullet,
+	.hljs-link {
+		color: var(--md-hl-number);
+	}
+
+	.hljs-title,
+	.hljs-title.function_,
+	.hljs-title.class_,
+	.hljs-section {
+		color: var(--md-hl-title);
+	}
+
+	.hljs-attr,
+	.hljs-attribute,
+	.hljs-property,
+	.hljs-selector-class,
+	.hljs-selector-attr,
+	.hljs-type,
+	.hljs-built_in {
+		color: var(--md-hl-attr);
+	}
+
+	.hljs-meta,
+	.hljs-variable,
+	.hljs-deletion {
+		color: var(--md-hl-literal);
+	}
+
+	.hljs-emphasis {
+		font-style: italic;
+	}
+
+	.hljs-strong {
+		font-weight: 600;
+	}
+}

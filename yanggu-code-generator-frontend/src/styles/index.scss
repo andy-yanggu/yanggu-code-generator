@@ -10,3 +10,5 @@
 @use './element.scss';
 /* 自定义样式 */
 @use './custom.scss';
+/* Markdown 渲染排版（主页 README） */
+@use './markdown.scss';

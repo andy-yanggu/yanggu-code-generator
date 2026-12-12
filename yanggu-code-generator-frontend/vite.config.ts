@@ -81,6 +81,11 @@ export default defineConfig({
 	server: {
 		host: '0.0.0.0',
 		port: 5000, // 端口号
-		open: false // 是否自动打开浏览器
+		open: false, // 是否自动打开浏览器
+		// 主页以 ?raw 读取仓库根 README.md（位于前端工程根之外），
+		// 不放行则 dev 下会报“outside of Vite serving allow list”；build 不受此限制
+		fs: {
+			allow: [resolve(import.meta.dirname, '..')]
+		}
 	}
 })
