@@ -65,7 +65,9 @@ const fieldRules = computed<Record<string, FormItemRule[]>>(() => {
 // SearchFieldSchema → FormFieldSchema（DynamicField 接收 FormFieldSchema）
 // 两者共享 InputFieldSchema 基类型（component / options / clearable / filterable / ruleList 等），
 // 剔除搜索独有的 rangeFields 后结构兼容，直接 cast 即可。未来 InputFieldSchema 新增属性时自动透传。
-const searchToFormField = ({ rangeFields, ...field }: SearchFieldSchema): FormFieldSchema =>
+// 绑定名加 _ 前缀只为满足 eslint 的 argsIgnorePattern；解构的 key 必须仍写 rangeFields，
+// 写成 { _rangeFields } 会让 vue-tsc 报 TS2339（类型上不存在该属性）。
+const searchToFormField = ({ rangeFields: _rangeFields, ...field }: SearchFieldSchema): FormFieldSchema =>
 	field as FormFieldSchema
 
 // 提前映射成 DynamicField 需要的字段（与 normalizedFields 下标一一对应）。
