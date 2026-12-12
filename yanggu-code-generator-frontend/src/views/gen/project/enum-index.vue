@@ -1,17 +1,14 @@
 <template>
 	<!-- @expand-change 不在 QueryTable 的 emits 声明里，经新补的 $attrs 透传通道直达 el-table -->
 	<query-table ref="queryTableRef" :table-hook="tableHook" @selection-change="onSelectionChange" @expand-change="onExpandChange">
-		<!-- 展开区：枚举项渲染为彩色标签（行数据的 tagType/tagEffect/tagColor 驱动，与枚举项页预览列同构；
-		     'default' 是 DB 列默认值，归一为 undefined 走 el-tag 默认样式） -->
+		<!-- 展开区：枚举项渲染为彩色标签（行数据的 tag 三字段驱动，与枚举项页预览列共用 renderEnumItemTag） -->
 		<template #table-enumItems="{ row }">
 			<div v-if="enumItemsMap[row.id]" class="enum-items-expand">
-				<el-tag
-					v-for="(item, i) in enumItemsMap[row.id]"
-					:key="i"
-					:type="resolveTagType(item)"
-					:effect="resolveTagEffect(item)"
-					:color="item.tagColor || undefined"
-				>{{ item.enumItemDesc }}（{{ item.enumItemCode }}）</el-tag>
+				<el-space spacer="、">
+					<template v-for="(item, i) in enumItemsMap[row.id]" :key="i">
+						<component :is="renderEnumItemTag(item, enumItemTagText(item))"></component>
+					</template>
+				</el-space>
 				<el-text v-if="!enumItemsMap[row.id].length" type="info">暂无枚举项</el-text>
 			</div>
 			<el-text v-else class="enum-items-expand" type="info">枚举项加载中…</el-text>
@@ -22,7 +19,7 @@
 <script setup lang="ts">
 import { genEnumApi, genEnumItemApi } from '@/api'
 import type { GenEnumEntity, GenEnumItemEntity, GenEnumQuery, SearchFieldSchema, TableFieldSchema, UseCrudTableOptions } from '@/types'
-import type { TagEffect, TagType } from '@/constant/enum'
+import { renderEnumItemTag } from '@/utils/enum'
 import { createBuiltinCreateTime, createBuiltinIndex, createBuiltinSelection, createBuiltinUpdateTime, useCrudTable } from '@/hooks'
 import QueryTable from '@/components/crud/QueryTable.vue'
 
@@ -104,10 +101,8 @@ const init = (projectId: number) => {
 // 展开区枚举项缓存：首次展开时按 enumId 一次拉全（list 不分页），后续展开命中缓存
 const enumItemsMap = reactive<Record<string, GenEnumItemEntity[]>>({})
 
-// el-tag 绑定归一：DB 行数据的 tag 字段是 string | null，且列默认值 'default' 不在 el-tag 白名单里，
-// 收敛成 EP 的字面量联合（未配置/非法值统一 undefined 走默认样式）
-const resolveTagType = (item: GenEnumItemEntity) => (item.tagType && item.tagType !== 'default' ? (item.tagType as TagType) : undefined)
-const resolveTagEffect = (item: GenEnumItemEntity) => (item.tagEffect ? (item.tagEffect as TagEffect) : undefined)
+// 展开区标签文案：描述 + 编码（样式归一与 el-tag 渲染由 renderEnumItemTag 统一承担）
+const enumItemTagText = (item: GenEnumItemEntity) => `${item.enumItemDesc}（${item.enumItemCode}）`
 
 const onExpandChange = (row: GenEnumEntity, expandedRows: GenEnumEntity[]) => {
 	// GenEnumEntity.id 声明为 Key（含 null/undefined 分支），真实数据必为数字主键，此处收敛索引类型

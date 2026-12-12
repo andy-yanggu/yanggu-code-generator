@@ -9,16 +9,9 @@
 			<template #form-tagColor="{ model, mode }">
 				<el-color-picker v-model="model.tagColor" :disabled="mode === 'detail'" size="small"></el-color-picker>
 			</template>
+			<!-- 标签预览：与表格列 formatter 共用 utils/enum.ts 的 renderEnumItemTag -->
 			<template #form-tagPreview="{ model }">
-				<el-tag :type="model.tagType" :effect="model.tagEffect" :color="model.tagColor">
-					{{ model.enumItemDesc }}
-				</el-tag>
-			</template>
-			<!-- 表格列 tagPreview：用行自身的 tag 三字段实时预览样式，文案取枚举项描述；-->
-			<template #table-tagPreview="{ row }">
-				<el-tag :type="row.tagType" :effect="row.tagEffect" :color="row.tagColor">
-					{{ row.enumItemDesc }}
-				</el-tag>
+				<component :is="renderEnumItemTag(model, model.enumItemDesc)"></component>
 			</template>
 		</crud-page>
 	</el-dialog>
@@ -28,6 +21,7 @@
 import { genEnumItemApi } from '@/api'
 import { TAG_EFFECT_OPTIONS, TAG_TYPE_OPTIONS } from '@/constant/enum'
 import type { CrudField, GenEnumItemEntity, GenEnumItemQuery, UseCrudFormOptions, UseCrudTableOptions } from '@/types'
+import { renderEnumItemTag } from '@/utils/enum'
 import { useCrud } from '@/hooks/use-crud'
 import CrudPage from '@/components/crud/CrudPage.vue'
 
@@ -114,7 +108,8 @@ const fields: CrudField[] = [
 		label: '标签预览',
 		inForm: true,
 		inTable: true,
-		table: { width: 140 }
+		// formatter 首参即整行：预览要同时取 tagType / tagEffect / tagColor 三个字段，不能只看 cellValue
+		table: { width: 140, formatter: (row: GenEnumItemEntity) => renderEnumItemTag(row, row.enumItemDesc) }
 	}
 ]
 
