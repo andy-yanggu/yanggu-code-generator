@@ -23,6 +23,19 @@ export const CONSTANT_MENUS: MenuInfo[] = [
  * 默认业务菜单（无后端时的降级菜单）
  * 如果后端返回菜单，则使用后端菜单覆盖此配置
  */
+// 菜单徽章手动维护页（后端未实现期间的演示/联调入口）
+export const MENU_BADGE_MANAGE_MENU: MenuInfo = {
+	path: '/menu-badge',
+	name: 'MenuBadge',
+	component: 'menu-badge/index',
+	meta: {
+		title: '菜单徽章',
+		icon: 'icon-menu',
+		type: 1,
+		cache: true
+	}
+}
+
 export const DEFAULT_BUSINESS_MENUS: MenuInfo[] = [
 	{
 		path: '/test-echarts',
@@ -218,5 +231,9 @@ export const DEFAULT_BUSINESS_MENUS: MenuInfo[] = [
 				}
 			}
 		]
-	}
+	},
+	MENU_BADGE_MANAGE_MENU
 ]
+
+// 菜单徽章轮询间隔（毫秒）：总开关开启时定时拉取徽章列表
+export const MENU_BADGE_POLL_INTERVAL = 30000

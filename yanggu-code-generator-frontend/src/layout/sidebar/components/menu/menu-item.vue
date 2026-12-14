@@ -7,7 +7,7 @@
 		:key="'sub-menu-' + menuIndexPath"
 		:index="menuIndexPath">
 		<template #title>
-			<menu-item-content :title="effective.title" :icon="menu.meta.icon"></menu-item-content>
+			<menu-item-content :title="effective.title" :icon="menu.meta.icon" :path="menuIndexPath"></menu-item-content>
 		</template>
 		<!-- 递归渲染目录或者菜单 -->
 		<template v-if="isNotEmpty(menu.children)">
@@ -23,7 +23,7 @@
 		:index="menuIndexPath">
 		<!-- 处理内联和外链（内嵌iframe和新窗口） -->
 		<menu-link :menu="menu" :path="menuIndexPath">
-			<menu-item-content :title="effective.title" :icon="menu.meta.icon"></menu-item-content>
+			<menu-item-content :title="effective.title" :icon="menu.meta.icon" :path="menuIndexPath"></menu-item-content>
 		</menu-link>
 	</el-menu-item>
 </template>

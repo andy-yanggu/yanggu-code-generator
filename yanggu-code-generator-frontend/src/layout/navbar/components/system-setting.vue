@@ -52,6 +52,11 @@
 						label="手风琴模式"
 						tooltip="开启后同一时间只允许一个子菜单展开，打开新子菜单时其他子菜单自动收起"
 					></setting-item>
+					<setting-item
+						v-model="systemSettingStore.menu.isOpenMenuBadge"
+						label="菜单徽章"
+						tooltip="开启后目录/菜单可展示红点、数字、文本徽章，并定时轮询刷新徽章值；关闭后不轮询、不展示"
+					></setting-item>
 					<el-row class="setting-row">
 						<el-text style="margin-right: 5px">默认菜单</el-text>
 						<div style="display: flex; align-items: center">

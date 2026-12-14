@@ -8,6 +8,7 @@ const defaultMenuSetting = (): MenuSetting => ({
 	isOpenLogo: true,
 	isOpenMenuCollapseAnimation: true,
 	isOpenMenuUniqueOpened: false,
+	isOpenMenuBadge: true,
 	isOpenMenuCollapseButton: true,
 	menuExpandWidth: MENU_EXPAND_WIDTH.default,
 	menuFoldWidth: MENU_FOLD_WIDTH.default,
