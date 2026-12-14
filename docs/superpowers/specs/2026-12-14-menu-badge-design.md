@@ -83,14 +83,17 @@
 | AC-MB-10 | 维护页选中菜单回填当前徽章值 | browser MCP：选「首页」后徽章值输入框回填 `120` | e2e-manual | ✅ 已跑 | 见 §8 |
 | AC-MB-11 | 轮询失败静默保留旧值不弹窗 | `git diff 6ab6853f..HEAD -- yanggu-code-generator-frontend/src/api/gen/menu-badge.ts \| Select-String "noErrorMessage"` 命中 2 行 + store catch 静默 review | static | ✅ 已跑 | 失败注入待自动化 |
 | AC-MB-12 | 改动面无越界 | `git diff --stat 6ab6853f..HEAD` 与 §6.1 比对（另含 1 个未跟踪新文件 views/menu-badge/index.vue） | static | ✅ 已跑 | 18 文件全在徽章域 |
+| AC-MB-13 | 清除按钮未选菜单禁用；点击弹二次确认；取消分支徽章保留不发请求 | browser MCP：未选时 disabled；取消后 `{hasBadgeAfterCancel:true,dialogGone:true}` | e2e-manual | ✅ 已跑 | 见 §8 |
+| AC-MB-14 | text/dot 徽章经清除按钮真删除（value:null）后侧边栏立即消失，表单重置 | browser MCP：dot 清除 `{dotBadgeGone:true,formDotReset:true,formValueReset:true}`；text 清除 `{textBadgeGone:true}` | e2e-manual | ✅ 已跑 | 见 §8 |
+| AC-MB-15 | 颜色下拉修改后更新立即生效（语义色映射） | browser MCP：首页改 success 后 `{badgeText:"88",bg:"rgb(103, 194, 58)"}` | e2e-manual | ✅ 已跑 | 见 §8 |
 
-覆盖率：✅ 12 / 🟡 0 / ⬜ 0（其中 6 条 e2e-manual 已用 browser MCP 实测，登记 §8 待自动化）。
+覆盖率：✅ 15 / 🟡 0 / ⬜ 0（其中 9 条 e2e-manual 已用 browser MCP 实测，登记 §8 待自动化）。
 
 ### 5.1 必须包含的三类"非 happy path"AC
 
 | 类别 | 要求 | 本 spec 中的对应 AC |
 |---|---|---|
-| **失败路径** | 更新失败提示、轮询失败静默、校验拦截 | AC-MB-09、AC-MB-11 |
+| **失败路径** | 更新失败提示、轮询失败静默、校验拦截、清除取消分支 | AC-MB-09、AC-MB-11、AC-MB-13 |
 | **空集与边界** | count=0 隐藏、text 空隐藏、超 max 截断、开关关闭清空 | AC-MB-01、AC-MB-07 |
 | **回归承诺** | 既有菜单渲染/偏好/标签页链路不受影响 | AC-MB-04（105 用例含存量 90）+ AC-MB-06 快照中存量菜单标题正常 |
 
@@ -117,7 +120,7 @@
 | `src/layout/navbar/components/system-setting.vue` | 开关 UI | ~5 |
 | `src/layout/sidebar/components/menu/menu-item-content.vue` | 徽章渲染 | ~89 |
 | `src/layout/sidebar/components/menu/menu-item.vue` | path 下传 | ~4 |
-| `src/views/menu-badge/index.vue` | 新增维护页（未跟踪新文件） | ~164 |
+| `src/views/menu-badge/index.vue` | 新增维护页（未跟踪新文件）；二轮补清除按钮与颜色选择 | ~215 |
 
 **实际 diff 校验命令**（交付时执行，输出与上表比对）：
 ```powershell
@@ -176,13 +179,16 @@ cd yanggu-code-generator-frontend; npm run test
 | 4 | 填 abc 提交 | 行内校验报错，不发更新请求 | ☒ 无 | 无 |
 | 5 | 设置抽屉关/开「菜单徽章」 | 徽章 0↔4 恢复 | ☒ 无 | 无 |
 | 6 | 折叠侧边栏 | 4 枚降级红点、0 胶囊 | ☒ 无 | 无 |
+| 7 | 未选菜单看清除按钮；选菜单后点清除→取消 | 按钮禁用→可用；取消后徽章保留 | ☒ 无 | 无 |
+| 8 | 清除 dot（测试echarts）与 text（重建 NEW 后清除） | 侧边栏徽章立即消失，表单重置 | ☒ 无 | 无 |
+| 9 | 首页颜色改 success 后更新 | 88 胶囊变绿 rgb(103,194,58) | ☒ 无 | 无 |
 
 **待自动化清单**
 
 | AC-ID | 当前层级 | 目标层级 | 补齐方式 | 优先级 |
 |---|---|---|---|---|
 | AC-MB-05 | e2e-manual | unit | MSW node 环境 handler 契约测试（计调用次数） | P2 |
-| AC-MB-06/07/08/09/10 | e2e-manual | e2e-auto | 引入 Playwright 后补（需先出 spec） | P3 |
+| AC-MB-06/07/08/09/10/13/14/15 | e2e-manual | e2e-auto | 引入 Playwright 后补（需先出 spec） | P3 |
 | AC-MB-11 | static | unit | store 轮询失败注入测试（jsdom） | P2 |
 
 ## 9. 交付检查清单
@@ -218,6 +224,13 @@ cd yanggu-code-generator-frontend; npm run test
 - **否决方案**：类型下拉含 dot 选项（与圆点开关语义重复）。
 - **否决理由**：两处控制同一语义易冲突。
 - **重新评估触发条件**：参考页字段语义变更时。
+
+### 决策 4：清除走独立按钮 + 二次确认，颜色用语义色下拉
+- **选择**：维护页加「清除徽章」按钮调 `clearBadge(form.path)`（value:null 真删除），未选菜单禁用、ElMessageBox 二次确认；颜色为 5 语义色下拉（danger 缺省），对三形态均生效。
+- **理由**：校验不允许空值提交，text/dot 无法靠更新清空；真删除与视觉隐藏（count=0）语义不同需显式入口；语义色与 getBadgeColor 映射同源避免自定义色输入失控。
+- **否决方案**：靠填 0/空值清除（校验拦截且非真删除）；el-color-picker 任意色（脱离语义色体系）。
+- **否决理由**：前者清不掉 text/dot；后者与映射函数脱钩且 mock/后端契约未定义任意色存储。
+- **重新评估触发条件**：后端落地徽章存储并定义自定义色字段时。
 
 ## 11. 偏差与后续登记
 

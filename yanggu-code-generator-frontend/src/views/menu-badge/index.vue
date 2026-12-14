@@ -29,11 +29,17 @@
 						<el-option label="文本" value="text"></el-option>
 					</el-select>
 				</el-form-item>
+				<el-form-item label="颜色" prop="color">
+					<el-select v-model="form.color">
+						<el-option v-for="c in COLOR_OPTIONS" :key="c.value" :label="c.label" :value="c.value"></el-option>
+					</el-select>
+				</el-form-item>
 				<el-form-item label="圆点">
 					<el-switch v-model="form.dot"></el-switch>
 				</el-form-item>
 				<el-form-item>
 					<el-button type="primary" :loading="submitting" @click="handleUpdate">更新</el-button>
+					<el-button type="danger" plain :disabled="!form.path" :loading="clearing" @click="handleClear">清除徽章</el-button>
 				</el-form-item>
 			</el-form>
 		</div>
@@ -54,16 +60,27 @@ const userStore = useUserStore()
 const menuPreferenceStore = useMenuPreferenceStore()
 const menuBadgeStore = useMenuBadgeStore()
 
-// 表单模型：dot 开启时徽章值/徽章类型不参与提交
+// 语义色选项：与 utils/menu-badge 的 getBadgeColor 映射同源；danger 即缺省色
+const COLOR_OPTIONS = [
+	{ value: 'danger', label: '红（danger，缺省）' },
+	{ value: 'warning', label: '橙（warning）' },
+	{ value: 'success', label: '绿（success）' },
+	{ value: 'primary', label: '蓝（primary）' },
+	{ value: 'info', label: '灰（info）' }
+]
+
+// 表单模型：dot 开启时徽章值/徽章类型不参与提交；颜色对三种形态均生效
 const form = reactive({
 	path: '',
 	value: '',
 	type: 'count' as MenuBadgeType,
+	color: 'danger',
 	dot: false
 })
 
 const formRef = ref<FormInstance>()
 const submitting = ref(false)
+const clearing = ref(false)
 
 // 菜单树：标题走偏好有效值，与系统设置里的默认菜单选择器同源
 const treeProps = {
@@ -102,6 +119,7 @@ const handleMenuChange = (path: string) => {
 	form.dot = badge?.type === 'dot'
 	form.type = badge && badge.type !== 'dot' ? badge.type : 'count'
 	form.value = badge?.value != null ? String(badge.value) : ''
+	form.color = badge?.color ?? 'danger'
 	formRef.value?.clearValidate()
 }
 
@@ -118,11 +136,12 @@ const handleUpdate = async () => {
 	try {
 		const ok = await menuBadgeStore.updateBadge(
 			form.dot
-				? { path: form.path, type: 'dot' }
+				? { path: form.path, type: 'dot', color: form.color }
 				: {
 						path: form.path,
 						type: form.type,
-						value: form.type === 'count' ? Number(form.value) : form.value
+						value: form.type === 'count' ? Number(form.value) : form.value,
+						color: form.color
 					}
 		)
 		if (ok) {
@@ -132,6 +151,38 @@ const handleUpdate = async () => {
 		}
 	} finally {
 		submitting.value = false
+	}
+}
+
+// 清除徽章：value=null 真删除（mock 删条目 + store 删缓存），二次确认防误触；
+// 补齐 text/dot 徽章在页面上的清除路径（校验不允许空值提交，故不能靠更新清空）
+const handleClear = async () => {
+	if (!form.path) {
+		return
+	}
+	const confirmed = await ElMessageBox.confirm(`清除后菜单 ${form.path} 的徽章将立即消失（真删除），是否继续？`, '清除徽章', {
+		confirmButtonText: '清除',
+		cancelButtonText: '取消',
+		type: 'warning'
+	}).catch(() => false)
+	if (!confirmed) {
+		return
+	}
+	clearing.value = true
+	try {
+		const ok = await menuBadgeStore.clearBadge(form.path)
+		if (ok) {
+			ElMessage.success('徽章已清除')
+			form.value = ''
+			form.dot = false
+			form.type = 'count'
+			form.color = 'danger'
+			formRef.value?.clearValidate()
+		} else {
+			ElMessage.error('徽章清除失败')
+		}
+	} finally {
+		clearing.value = false
 	}
 }
 </script>
