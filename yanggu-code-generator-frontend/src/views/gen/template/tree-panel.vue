@@ -43,7 +43,7 @@
 					@node-collapse="handleNodeCollapse"
 				>
 					<template #default="{ node, data }">
-						<el-tooltip :content="data.templateDesc" placement="top" :disabled="!data.templateDesc">
+						<node-tooltip :node="data" placement="right">
 							<div class="custom-tree-node">
 								<!-- 修改时添加小红点 -->
 								<el-badge is-dot :hidden="!data.isEdited">
@@ -58,7 +58,7 @@
 									</el-icon>
 								</div>
 							</div>
-						</el-tooltip>
+						</node-tooltip>
 					</template>
 					<template #empty>
 						<el-empty>
@@ -97,6 +97,7 @@ import { Delete, Edit, Refresh } from '@element-plus/icons-vue'
 import SvgIcon from '@/components/svg-icon/index.vue'
 import ContextMenu from '@/components/context-menu/index.vue'
 import TemplateForm from '@/views/gen/template/form.vue'
+import NodeTooltip from '@/views/gen/template/node-tooltip.vue'
 import type { ContextMenuItem } from '@/components/context-menu/types'
 import { useInitForm } from '@/hooks/use-init-form'
 import { genTemplateApi } from '@/api'

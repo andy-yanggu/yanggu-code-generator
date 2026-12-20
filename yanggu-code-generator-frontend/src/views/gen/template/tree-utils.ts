@@ -20,6 +20,10 @@ export interface Tree {
 	templateContent?: string
 	// 二进制原始文件名
 	binaryOriginalFileName?: string
+	// 创建时间；后端 BaseVO 已随 /tree 返回，JacksonConfig 全局格式化为 yyyy-MM-dd HH:mm:ss 字符串，前端无需再格式化
+	createTime?: string
+	// 修改时间；同上。注意这是数据库落库时间，与本地未保存改动无关
+	updateTime?: string
 	// 子节点列表
 	children?: Tree[]
 	// 新增编辑状态属性；归属域=edit-tabs（会话标记），禁止在数据装载链路赋值
@@ -146,4 +150,34 @@ export const getIcon = (node: { expanded?: boolean }, data: Tree, imageTypeList:
 	} else {
 		return 'icon-file-unknown'
 	}
+}
+
+// 模板类型徽标文案；用 Partial 让下标结果为 string | undefined，兜底分支才是类型可达的
+const TEMPLATE_TYPE_LABEL: Partial<Record<number, string>> = { 0: '目录', 1: '模板文件', 2: '二进制文件' }
+
+// 模板类型转中文徽标文案：脏数据/新增类型兜底为「未知类型」，避免浮层上渲染出 undefined
+export const getTemplateTypeLabel = (templateType: number): string => {
+	return TEMPLATE_TYPE_LABEL[templateType] ?? '未知类型'
+}
+
+// 节点浮层的一行键值
+export interface NodeTipRow {
+	label: string
+	value: string
+}
+
+// 构造节点浮行的唯一所在地：顺序固定 备注 -> 创建时间 -> 修改时间，空值整行丢弃（不渲染占位横线）
+// 保持纯函数以便在 vitest 的 node 环境下直接单测
+export const buildNodeTipRows = (node: Tree): NodeTipRow[] => {
+	const rows: NodeTipRow[] = []
+	if (node.templateDesc) {
+		rows.push({ label: '备注', value: node.templateDesc })
+	}
+	if (node.createTime) {
+		rows.push({ label: '创建时间', value: node.createTime })
+	}
+	if (node.updateTime) {
+		rows.push({ label: '修改时间', value: node.updateTime })
+	}
+	return rows
 }

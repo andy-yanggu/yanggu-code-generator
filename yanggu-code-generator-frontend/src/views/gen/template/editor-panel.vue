@@ -41,7 +41,7 @@
 			>
 				<el-tab-pane v-for="tabItem in state.tabList" :key="tabItem.id" :name="tabItem.id" closable>
 					<template #label>
-						<el-tooltip :content="tabItem.templateDesc" :disabled="!tabItem.templateDesc" placement="top">
+						<node-tooltip :node="tabItem" placement="bottom">
 							<div class="tab-label">
 								<!-- 修改时添加小红点 -->
 								<el-badge is-dot :hidden="!tabItem.isEdited">
@@ -51,7 +51,7 @@
 									</div>
 								</el-badge>
 							</div>
-						</el-tooltip>
+						</node-tooltip>
 					</template>
 				</el-tab-pane>
 			</el-tabs>
@@ -91,6 +91,7 @@
 import type { TabsPaneContext } from 'element-plus'
 import CodeMirror from '@/business/code-mirror/index.vue'
 import TemplateTest from '@/views/gen/template/test.vue'
+import NodeTooltip from '@/views/gen/template/node-tooltip.vue'
 import TextTooltip from '@/components/text-tooltip/index.vue'
 import SvgIcon from '@/components/svg-icon/index.vue'
 import ContextMenu from '@/components/context-menu/index.vue'

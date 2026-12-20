@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildFileList, buildTree, collectDirtyFiles, findByIdFromTree, getFullPathById, getIcon, joinFileName, type Tree } from './tree-utils'
+import { buildFileList, buildNodeTipRows, buildTree, collectDirtyFiles, findByIdFromTree, getFullPathById, getIcon, getTemplateTypeLabel, joinFileName, type Tree } from './tree-utils'
 
 // 构造树节点的最小工厂：只必填 id/fileName/templateType，其余给合理默认，便于各用例覆写
 const makeNode = (over: Partial<Tree> & { id: number; fileName: string; templateType: number }): Tree => ({
@@ -193,5 +193,44 @@ describe('getIcon', () => {
 
 	it('未知类型兜底为未知图标', () => {
 		expect(getIcon({ expanded: false }, makeNode({ id: 1, fileName: 'x', templateType: 9 }), imageTypeList)).toBe('icon-file-unknown')
+	})
+})
+
+describe('getTemplateTypeLabel', () => {
+	it('三种模板类型分别映射为目录/模板文件/二进制文件', () => {
+		expect(getTemplateTypeLabel(0)).toBe('目录')
+		expect(getTemplateTypeLabel(1)).toBe('模板文件')
+		expect(getTemplateTypeLabel(2)).toBe('二进制文件')
+	})
+
+	it('未知类型兜底为未知类型，避免浮层渲染 undefined', () => {
+		expect(getTemplateTypeLabel(9)).toBe('未知类型')
+	})
+})
+
+describe('buildNodeTipRows', () => {
+	it('三个字段齐全时按 备注 -> 创建时间 -> 修改时间 固定顺序输出', () => {
+		const rows = buildNodeTipRows(makeNode({ id: 1, fileName: 'a.ftl', templateType: 1, templateDesc: '生成 Service', createTime: '2026-11-24 10:32:07', updateTime: '2026-12-18 16:05:41' }))
+		expect(rows.map(row => row.label)).toEqual(['备注', '创建时间', '修改时间'])
+		expect(rows.map(row => row.value)).toEqual(['生成 Service', '2026-11-24 10:32:07', '2026-12-18 16:05:41'])
+	})
+
+	it('空值整行丢弃，不产出占位行', () => {
+		const rows = buildNodeTipRows(makeNode({ id: 1, fileName: 'd', templateType: 0, templateDesc: '', createTime: '2026-11-24 10:32:07' }))
+		expect(rows).toEqual([{ label: '创建时间', value: '2026-11-24 10:32:07' }])
+	})
+
+	it('字段全缺返回空数组（浮层只剩标题行）', () => {
+		expect(buildNodeTipRows(makeNode({ id: 1, fileName: 'd', templateType: 0 }))).toEqual([])
+	})
+
+	it('备注里的换行原样保留，交由浮层 white-space: pre-line 渲染', () => {
+		const rows = buildNodeTipRows(makeNode({ id: 1, fileName: 'a.ftl', templateType: 1, templateDesc: '第一行\n第二行' }))
+		expect(rows[0]!.value).toBe('第一行\n第二行')
+	})
+
+	it('修改时间早于创建时间也照常展示（不做时间先后校验，落库时间非本模块职责）', () => {
+		const rows = buildNodeTipRows(makeNode({ id: 1, fileName: 'a.ftl', templateType: 1, createTime: '2026-12-18 16:05:41', updateTime: '2026-11-24 10:32:07' }))
+		expect(rows.map(row => row.label)).toEqual(['创建时间', '修改时间'])
 	})
 })
