@@ -16,20 +16,12 @@ import com.yanggu.code.generator.common.exception.BusinessException;
 import com.yanggu.code.generator.common.mybatis.util.MybatisUtil;
 import com.yanggu.code.generator.domain.bo.TemplateGroupPropertyBO;
 import com.yanggu.code.generator.domain.dto.TemplateGroupPropertyDTO;
-import com.yanggu.code.generator.domain.entity.EnumEntity;
-import com.yanggu.code.generator.domain.entity.ProjectEntity;
-import com.yanggu.code.generator.domain.entity.TableEntity;
-import com.yanggu.code.generator.domain.entity.TemplateEntity;
-import com.yanggu.code.generator.domain.entity.TemplateGroupPropertyEntity;
+import com.yanggu.code.generator.domain.entity.*;
 import com.yanggu.code.generator.domain.query.TemplateGroupPropertyQuery;
 import com.yanggu.code.generator.domain.vo.TemplateGroupPropertyVO;
 import com.yanggu.code.generator.mapper.TemplateGroupPropertyMapper;
 import com.yanggu.code.generator.mapstruct.TemplateGroupPropertyMapstruct;
-import com.yanggu.code.generator.service.EnumService;
-import com.yanggu.code.generator.service.ProjectService;
-import com.yanggu.code.generator.service.TableService;
-import com.yanggu.code.generator.service.TemplateGroupPropertyService;
-import com.yanggu.code.generator.service.TemplateService;
+import com.yanggu.code.generator.service.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -37,13 +29,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 import java.util.function.BiConsumer;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -166,9 +154,23 @@ public class TemplateGroupPropertyServiceImpl extends ServiceImpl<TemplateGroupP
 
     @Override
     public ResponseEntity<byte[]> export(List<Long> idList) {
-        List<TemplateGroupPropertyEntity> list = idList.stream()
-                .map(this::selectById)
-                .toList();
+        //批量查询替代逐条 selectById 的 N+1；空列表直接返回，避免拼出非法 IN ()
+        List<Long> distinctIds = idList.stream().distinct().toList();
+        List<TemplateGroupPropertyEntity> list = CollUtil.isEmpty(distinctIds)
+                ? List.of()
+                : templateGroupPropertyMapper.selectByIds(distinctIds);
+        //保留原逐条查询的“ID不存在即报错”语义，批量查询缺失时定位具体ID
+        if (list.size() != distinctIds.size()) {
+            Set<Long> foundIds = list.stream()
+                    .map(TemplateGroupPropertyEntity::getId)
+                    .collect(Collectors.toSet());
+            distinctIds.stream()
+                    .filter(id -> !foundIds.contains(id))
+                    .findFirst()
+                    .ifPresent(id -> {
+                        throw new BusinessException(DATA_NOT_EXIST, "模板组属性", id);
+                    });
+        }
 
         //转换成导出对象
         List<TemplateGroupPropertyBO> boList = templateGroupPropertyMapstruct.entityToBO(list);
@@ -185,7 +187,11 @@ public class TemplateGroupPropertyServiceImpl extends ServiceImpl<TemplateGroupP
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void importTemplateGroupProperty(MultipartFile file, Long templateGroupId) throws IOException {
-        String data = IoUtil.read(file.getInputStream(), CharsetUtil.UTF_8);
+        String data;
+        //输入流需显式关闭，避免文件句柄泄漏
+        try (InputStream in = file.getInputStream()) {
+            data = IoUtil.read(in, CharsetUtil.UTF_8);
+        }
         if (StrUtil.isBlank(data)) {
             throw new BusinessException("导入数据不能为空");
         }

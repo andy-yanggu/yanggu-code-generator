@@ -8,21 +8,25 @@
     <artifactId>${projectName}</artifactId>
     <version>${projectVersion}</version>
     <description>${projectDesc}</description>
-    <packaging>jar</packaging>
+    <packaging>${projectTemplatePropertyData['packageType']}</packaging>
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
-        <java.version>21</java.version>
-        <maven.compiler.source>21</maven.compiler.source>
-        <maven.compiler.target>21</maven.compiler.target>
-        <spring-boot.version>3.3.1</spring-boot.version>
-        <hutool.version>6.0.0-M20</hutool.version>
+        <java.version>${projectTemplatePropertyData['jdkVersion']}</java.version>
+        <maven.compiler.source>${projectTemplatePropertyData['jdkVersion']}</maven.compiler.source>
+        <maven.compiler.target>${projectTemplatePropertyData['jdkVersion']}</maven.compiler.target>
+        <spring-boot.version>4.1.2</spring-boot.version>
+        <hutool.version>7.0.0-M8</hutool.version>
         <lombok.version>1.18.36</lombok.version>
         <mapstruct.version>1.6.3</mapstruct.version>
-        <lombok-mapstruct-binding.version>0.2.0</lombok-mapstruct-binding.version>
-        <mybatis-plus.version>3.5.10.1</mybatis-plus.version>
-        <knife4j-openapi3-jakarta.version>4.5.0</knife4j-openapi3-jakarta.version>
+        <mybatis-plus.version>3.5.18</mybatis-plus.version>
+        <#if projectTemplatePropertyData['enableKnife4j']>   
+        <knife4j-next.version>5.8.2</knife4j-next.version>
+        </#if>
+        <#if projectTemplatePropertyData['enableSaToken']>
+        <sa-token.version>1.39.0</sa-token.version>
+        </#if>   
     </properties>
 
     <!-- 依赖版本管理 -->
@@ -56,11 +60,13 @@
                 <artifactId>mapstruct-processor</artifactId>
                 <version><#noparse>${mapstruct.version}</#noparse></version>
             </dependency>
+            <#if projectTemplatePropertyData['enableKnife4j']>  
             <dependency>
-                <groupId>com.github.xiaoymin</groupId>
-                <artifactId>knife4j-openapi3-jakarta-spring-boot-starter</artifactId>
-                <version><#noparse>${knife4j-openapi3-jakarta.version}</#noparse></version>
+                <groupId>com.baizhukui</groupId>
+                <artifactId>knife4j-openapi3-boot4-spring-boot-starter</artifactId>
+                <version><#noparse>${knife4j-next.version}</#noparse></version>
             </dependency>
+           </#if>
             <dependency>
                 <groupId>com.baomidou</groupId>
                 <artifactId>mybatis-plus-jsqlparser</artifactId>
@@ -68,9 +74,22 @@
             </dependency>
             <dependency>
                 <groupId>com.baomidou</groupId>
-                <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
+                <artifactId>mybatis-plus-spring-boot4-starter</artifactId>
                 <version><#noparse>${mybatis-plus.version}</#noparse></version>
             </dependency>
+            <#if projectTemplatePropertyData['enableSaToken']> 
+            <dependency>
+                <groupId>cn.dev33</groupId>
+                <artifactId>sa-token-spring-boot3-starter</artifactId>
+                <version><#noparse>${sa-token.version}</#noparse></version>
+            </dependency>  
+            <!-- Sa-Token 整合 RedisTemplate -->
+            <dependency>
+                <groupId>cn.dev33</groupId>
+                <artifactId>sa-token-redis-jackson</artifactId>
+                <version><#noparse>${sa-token.version}</#noparse></version>
+            </dependency>
+            </#if>
         </dependencies>
     </dependencyManagement>
 
@@ -89,12 +108,14 @@
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-web</artifactId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
         </dependency>
+        <#if projectTemplatePropertyData['enableKnife4j']>    
         <dependency>
-            <groupId>com.github.xiaoymin</groupId>
-            <artifactId>knife4j-openapi3-jakarta-spring-boot-starter</artifactId>
+            <groupId>com.baizhukui</groupId>
+            <artifactId>knife4j-openapi3-boot4-spring-boot-starter</artifactId>
         </dependency>
+        </#if>   
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-aop</artifactId>
@@ -118,7 +139,7 @@
         </dependency>
         <dependency>
             <groupId>com.baomidou</groupId>
-            <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
+            <artifactId>mybatis-plus-spring-boot4-starter</artifactId>
         </dependency>
         <dependency>
             <groupId>org.mapstruct</groupId>
@@ -128,6 +149,22 @@
             <groupId>org.mapstruct</groupId>
             <artifactId>mapstruct-processor</artifactId>
         </dependency>
+        <#if projectTemplatePropertyData['enableSaToken']>      
+        <dependency>
+            <groupId>cn.dev33</groupId>
+            <artifactId>sa-token-spring-boot3-starter</artifactId>
+        </dependency>
+        <!-- Sa-Token 整合 RedisTemplate -->
+        <dependency>
+            <groupId>cn.dev33</groupId>
+            <artifactId>sa-token-redis-jackson</artifactId>
+        </dependency>
+        <!-- 提供 Redis 连接池 -->
+        <dependency>
+            <groupId>org.apache.commons</groupId>
+            <artifactId>commons-pool2</artifactId>
+        </dependency>
+        </#if>   
     </dependencies>
 
     <build>

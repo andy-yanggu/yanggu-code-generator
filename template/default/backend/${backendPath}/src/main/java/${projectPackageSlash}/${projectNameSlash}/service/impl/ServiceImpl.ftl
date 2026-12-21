@@ -45,6 +45,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.Objects;
+import java.time.LocalDateTime;
 
 import static ${projectPackage}.${projectNameDot}.common.response.ResultEnum.DATA_NOT_EXIST;
 <#if hasFunction(generatorFunction, 7)>
@@ -227,7 +228,7 @@ public class ${classNameUpper}ServiceImpl extends ServiceImpl<${classNameUpper}M
         String jsonStr = JSONUtil.toJsonStr(entityList);
 
         // 导出文件名
-        String fileName = "${tableName}_" + DateUtil.format(new Date(), PURE_DATETIME_PATTERN) + ".json";
+        String fileName = "${tableName}_" + DateUtil.format(LocalDateTime.now(), PURE_DATETIME_PATTERN) + ".json";
 
         // 构建下载对象
         return ResponseEntity.ok()

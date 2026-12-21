@@ -1,6 +1,6 @@
 package ${projectPackage}.${projectNameDot}.common.requestresponselog;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import ${projectPackage}.${projectNameDot}.common.util.AopDataUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
@@ -28,7 +28,7 @@ public class RequestResponseLogAspect {
     private HttpServletRequest request;
 
     @Autowired
-    private ObjectMapper objectMapper;
+    private JsonMapper objectMapper;
 
     /**
      * 对RestController进行增强, 打印方法的入参、出参和执行时间

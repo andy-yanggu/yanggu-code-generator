@@ -46,6 +46,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.function.Function;
@@ -244,7 +245,11 @@ public class TemplateGroupServiceImpl extends ServiceImpl<TemplateGroupMapper, T
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void importTemplateGroup(MultipartFile file) throws IOException {
-        String data = IoUtil.read(file.getInputStream(), CharsetUtil.UTF_8);
+        String data;
+        //输入流需显式关闭，避免文件句柄泄漏
+        try (InputStream in = file.getInputStream()) {
+            data = IoUtil.read(in, CharsetUtil.UTF_8);
+        }
         if (StrUtil.isBlank(data)) {
             throw new BusinessException("导入数据不能为空");
         }

@@ -1,10 +1,11 @@
 package ${projectPackage}.${projectNameDot}.common.util;
 
-
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import cn.hutool.v7.core.array.ArrayUtil;
+import cn.hutool.v7.core.map.MapUtil;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.experimental.UtilityClass;
@@ -12,8 +13,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.JoinPoint;
 import org.aspectj.lang.Signature;
 import org.aspectj.lang.reflect.MethodSignature;
-import org.dromara.hutool.core.array.ArrayUtil;
-import org.dromara.hutool.core.map.MapUtil;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -50,7 +49,7 @@ public class AopDataUtil {
      */
     public static String buildRequestData(JoinPoint joinPoint,
                                           String[] excludeRequestParamNames,
-                                          ObjectMapper objectMapper) throws Exception {
+                                          JsonMapper objectMapper) throws Exception {
         Signature signature = joinPoint.getSignature();
         Class<?>[] args = ((MethodSignature) signature).getParameterTypes();
         Method method = joinPoint.getTarget().getClass().getMethod(signature.getName(), args);
@@ -87,7 +86,7 @@ public class AopDataUtil {
     /**
      * 构建响应参数数据
      */
-    public static String buildResponseData(Object result, String[] excludeResponseFieldNames, ObjectMapper objectMapper) throws Exception {
+    public static String buildResponseData(Object result, String[] excludeResponseFieldNames, JsonMapper objectMapper) throws Exception {
         //判断响应参数是否需要过滤
         boolean anyMatch = RESPONSE_FILTER_CLASS_LIST.stream().anyMatch(type -> type.isInstance(result));
         if (anyMatch) {

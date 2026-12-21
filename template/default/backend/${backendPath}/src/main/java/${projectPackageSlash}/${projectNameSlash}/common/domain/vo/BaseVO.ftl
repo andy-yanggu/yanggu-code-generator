@@ -1,18 +1,22 @@
 package ${projectPackage}.${projectNameDot}.common.domain.vo;
 
+<#if projectTemplatePropertyData['enableKnife4j']>
 import io.swagger.v3.oas.annotations.media.Schema;
+</#if>
 import lombok.Data;
 
 import java.io.Serial;
 import java.io.Serializable;
-import java.util.Date;
+import java.time.LocalDateTime;
 
 /**
  * Controller返回值数据基类
  * <p>自定义VO类继承该类即可</p>
  */
 @Data
+<#if projectTemplatePropertyData['enableKnife4j']>  
 @Schema(description = "数据VO基类")
+</#if>  
 public abstract class BaseVO implements Serializable {
 
     @Serial
@@ -21,19 +25,17 @@ public abstract class BaseVO implements Serializable {
     /**
      * 创建时间
      */
+    <#if projectTemplatePropertyData['enableKnife4j']>
     @Schema(description = "创建时间")
-    private Date createTime;
+    </#if>    
+    private LocalDateTime createTime;
 
     /**
      * 修改时间
      */
+    <#if projectTemplatePropertyData['enableKnife4j']>
     @Schema(description = "修改时间")
-    private Date updateTime;
-
-    /**
-     * 是否删除（0正常, 1删除）
-     */
-    @Schema(description = "是否删除（0正常, 1删除）")
-    private Integer isDelete;
+    </#if>
+    private LocalDateTime updateTime;
 
 }

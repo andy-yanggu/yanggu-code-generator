@@ -47,7 +47,8 @@ public class MybatisUtil {
         }
         orderItemList.forEach(orderItem -> {
             SFunction<T, ?> column = buildGetter(entityClass, orderItem.getColumn());
-            if (orderItem.getAsc()) {
+            // asc 默认正序；客户端显式传 JSON null 时回退默认值，避免 Boolean 拆箱 NPE
+            if (orderItem.getAsc() == null || orderItem.getAsc()) {
                 wrapper.orderByAsc(column);
             } else {
                 wrapper.orderByDesc(column);
