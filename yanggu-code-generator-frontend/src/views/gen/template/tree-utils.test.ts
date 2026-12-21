@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildFileList, buildNodeTipRows, buildTree, collectDirtyFiles, findByIdFromTree, getFullPathById, getIcon, getTemplateTypeLabel, joinFileName, type Tree } from './tree-utils'
+import { buildFileList, buildNodeTipRows, buildTree, collectDirtyFiles, findByIdFromTree, formatEditClock, getFullPathById, getIcon, getTemplateTypeLabel, joinFileName, type Tree } from './tree-utils'
 
 // 构造树节点的最小工厂：只必填 id/fileName/templateType，其余给合理默认，便于各用例覆写
 const makeNode = (over: Partial<Tree> & { id: number; fileName: string; templateType: number }): Tree => ({
@@ -209,9 +209,9 @@ describe('getTemplateTypeLabel', () => {
 })
 
 describe('buildNodeTipRows', () => {
-	it('三个字段齐全时按 备注 -> 创建时间 -> 修改时间 固定顺序输出', () => {
+	it('三个字段齐全时按 备注 -> 创建时间 -> 最后更新 固定顺序输出', () => {
 		const rows = buildNodeTipRows(makeNode({ id: 1, fileName: 'a.ftl', templateType: 1, templateDesc: '生成 Service', createTime: '2026-11-24 10:32:07', updateTime: '2026-12-18 16:05:41' }))
-		expect(rows.map(row => row.label)).toEqual(['备注', '创建时间', '修改时间'])
+		expect(rows.map(row => row.label)).toEqual(['备注', '创建时间', '最后更新'])
 		expect(rows.map(row => row.value)).toEqual(['生成 Service', '2026-11-24 10:32:07', '2026-12-18 16:05:41'])
 	})
 
@@ -229,8 +229,27 @@ describe('buildNodeTipRows', () => {
 		expect(rows[0]!.value).toBe('第一行\n第二行')
 	})
 
-	it('修改时间早于创建时间也照常展示（不做时间先后校验，落库时间非本模块职责）', () => {
+	it('最后更新早于创建时间也照常展示（不做时间先后校验，落库时间非本模块职责）', () => {
 		const rows = buildNodeTipRows(makeNode({ id: 1, fileName: 'a.ftl', templateType: 1, createTime: '2026-12-18 16:05:41', updateTime: '2026-11-24 10:32:07' }))
-		expect(rows.map(row => row.label)).toEqual(['创建时间', '修改时间'])
+		expect(rows.map(row => row.label)).toEqual(['创建时间', '最后更新'])
+	})
+
+	it('editTime 不进入浮行（它只在标题行的未保存徽标上出现）', () => {
+		const rows = buildNodeTipRows(makeNode({ id: 1, fileName: 'a.ftl', templateType: 1, isEdited: true, editTime: '14:23:07' }))
+		expect(rows).toEqual([])
+	})
+})
+
+describe('formatEditClock', () => {
+	it('时分秒逐段补零', () => {
+		expect(formatEditClock(new Date(2026, 10, 24, 9, 5, 3))).toBe('09:05:03')
+	})
+
+	it('采用 24 小时制，下午时间不加 AM/PM 也不回绕', () => {
+		expect(formatEditClock(new Date(2026, 10, 24, 23, 59, 59))).toBe('23:59:59')
+	})
+
+	it('零点渲染为 00:00:00 而非空串', () => {
+		expect(formatEditClock(new Date(2026, 10, 24, 0, 0, 0))).toBe('00:00:00')
 	})
 })

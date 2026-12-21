@@ -26,6 +26,12 @@ export interface GenTemplateEntity {
 	conditionExpression: string
 	// 模板路径
 	templatePath?: string
+	// 创建时间；后端 BaseVO 携带，/detail 与 /tree 均返回，已由 JacksonConfig 格式化为 yyyy-MM-dd HH:mm:ss。
+	// 仅用于只读展示：TemplateDTO 无此字段，提交时后端忽略
+	createTime?: string
+	// 最后更新时间；同上，为数据库落库时间。FieldFill.INSERT_UPDATE 填充，
+	// 内容保存 / 表单编辑 / 拖拽换父级三条链路都会刷新它，故界面文案取「最后更新」而非「修改时间」
+	updateTime?: string
 }
 
 /**

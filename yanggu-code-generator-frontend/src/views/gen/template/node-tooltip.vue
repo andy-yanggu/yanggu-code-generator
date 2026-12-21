@@ -4,6 +4,8 @@
 			<div class="node-tip">
 				<div class="node-tip-head">
 					<el-tag size="small" effect="plain">{{ typeLabel }}</el-tag>
+					<!-- 与节点/标签页左侧红点同源（都读 isEdited）；这里额外带出本次会话的编辑时刻 -->
+					<el-tag v-if="node.isEdited" size="small" type="warning" effect="light">{{ editLabel }}</el-tag>
 					<span class="node-tip-name">{{ node.fileName }}</span>
 				</div>
 				<!-- 全空时只留标题行，不渲染空的 grid 容器（也就不会出现一条孤零零的分隔线） -->
@@ -34,16 +36,19 @@ const props = withDefaults(
 	defineProps<{
 		// 树节点或 tab 项（两者共享同一批对象引用，字段同源）
 		node: Tree
-		// 树在左栏，默认往右弹避免盖住相邻节点；tab 栏由调用方传 bottom
+		// 浮层方向；默认 top（树节点与 tab 标签统一往上弹，不遮挡相邻行），调用方按需覆盖
 		placement?: Placement
 	}>(),
 	{
-		placement: 'right'
+		placement: 'top'
 	}
 )
 
 const typeLabel = computed(() => getTemplateTypeLabel(props.node.templateType))
 const tipRows = computed(() => buildNodeTipRows(props.node))
+// editTime 缺失时退化为纯状态词：refreshTabData 能把 isEdited 单独置回 true，
+// 兜底一层免得浮层上渲染出「未保存 undefined」
+const editLabel = computed(() => (props.node.editTime ? `未保存 ${props.node.editTime}` : '未保存'))
 </script>
 
 <style scoped>

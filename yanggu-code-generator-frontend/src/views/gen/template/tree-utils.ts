@@ -22,12 +22,16 @@ export interface Tree {
 	binaryOriginalFileName?: string
 	// 创建时间；后端 BaseVO 已随 /tree 返回，JacksonConfig 全局格式化为 yyyy-MM-dd HH:mm:ss 字符串，前端无需再格式化
 	createTime?: string
-	// 修改时间；同上。注意这是数据库落库时间，与本地未保存改动无关
+	// 最后更新时间；同上。取的是数据库 update_time，由 FieldFill.INSERT_UPDATE 填充，
+	// 内容保存 / 表单字段编辑 / 拖拽改父级三条链路都会刷新它，所以它不代表「内容被改过」，只代表「这条记录最后一次落库」
 	updateTime?: string
 	// 子节点列表
 	children?: Tree[]
 	// 新增编辑状态属性；归属域=edit-tabs（会话标记），禁止在数据装载链路赋值
 	isEdited?: boolean // 标记是否已编辑但未保存
+	// 最近一次本地编辑的时刻（HH:mm:ss）；归属域=edit-tabs，纯会话态——不落库、刷新即失、切换模板组 reset 即失
+	// 只在「已编辑未保存」期间有值，保存/丢弃/回刷成功即清空
+	editTime?: string
 }
 
 // 图片扩展名清单：从不运行期变更，状态域拆分（Q3）后由 reactive 提为常量
@@ -166,7 +170,7 @@ export interface NodeTipRow {
 	value: string
 }
 
-// 构造节点浮行的唯一所在地：顺序固定 备注 -> 创建时间 -> 修改时间，空值整行丢弃（不渲染占位横线）
+// 构造节点浮行的唯一所在地：顺序固定 备注 -> 创建时间 -> 最后更新，空值整行丢弃（不渲染占位横线）
 // 保持纯函数以便在 vitest 的 node 环境下直接单测
 export const buildNodeTipRows = (node: Tree): NodeTipRow[] => {
 	const rows: NodeTipRow[] = []
@@ -177,7 +181,15 @@ export const buildNodeTipRows = (node: Tree): NodeTipRow[] => {
 		rows.push({ label: '创建时间', value: node.createTime })
 	}
 	if (node.updateTime) {
-		rows.push({ label: '修改时间', value: node.updateTime })
+		rows.push({ label: '最后更新', value: node.updateTime })
 	}
 	return rows
+}
+
+// 会话内编辑时刻格式化（24 小时制 HH:mm:ss，逐段补零）
+// 抽成纯函数是为了能直接断言补零，且不依赖 dayjs —— 本模块约定 0 import（见 AGENTS §3.6）
+// 只取时刻不取日期：它本就是「本次会话内的未保存改动」，跨天场景下日期无意义且刷新即失
+export const formatEditClock = (date: Date): string => {
+	const pad = (value: number) => String(value).padStart(2, '0')
+	return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
 }

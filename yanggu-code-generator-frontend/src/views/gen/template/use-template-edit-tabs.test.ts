@@ -48,3 +48,28 @@ describe('discardEdits / applyEditRollback 反向语义', () => {
 		expect(node.templateContent).toBe('v1')
 	})
 })
+
+// editTime 与红点同生命周期：三条「改动已终结」的通道都必须清掉，否则浮层会挂着一次不存在的编辑
+describe('editTime 会话态清理', () => {
+	it('discardEdits 丢弃改动后清空编辑时刻', () => {
+		const node = makeNode({ id: 1, templateContent: 'edited', originalTemplateContent: 'base', isEdited: true, editTime: '14:23:07' })
+		const domain = useTemplateEditTabs(id => (id === node.id ? node : undefined))
+		domain.discardEdits([node])
+		expect(node.editTime).toBeUndefined()
+	})
+
+	it('applyEditRollback 保存成功后清空编辑时刻', () => {
+		const node = makeNode({ id: 1, templateContent: 'edited', originalTemplateContent: 'base', isEdited: true, editTime: '14:23:07' })
+		const domain = useTemplateEditTabs(id => (id === node.id ? node : undefined))
+		domain.applyEditRollback([node])
+		expect(node.editTime).toBeUndefined()
+	})
+
+	it('rollbackWithContent 测试回刷后清空编辑时刻', () => {
+		const node = makeNode({ id: 1, templateContent: 'edited', originalTemplateContent: 'base', isEdited: true, editTime: '14:23:07' })
+		const domain = useTemplateEditTabs(() => undefined)
+		domain.rollbackWithContent(node, 'from-test')
+		expect(node.editTime).toBeUndefined()
+		expect(node.isEdited).toBe(false)
+	})
+})

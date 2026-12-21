@@ -1,6 +1,7 @@
 import { computed, reactive, watch } from 'vue'
 import type { TabPaneName } from 'element-plus'
 import type { Tree } from './tree-utils'
+import { formatEditClock } from './tree-utils'
 
 /**
  * 会话域：tabList / activeItemId / expandedKeys 的数据主权 + 红点侦测 + 纯数据 tab 动作
@@ -85,6 +86,8 @@ export const useTemplateEditTabs = (getNode: (id: number) => Tree | undefined) =
 			if (editStatusSet.has(tabElementId)) {
 				editTabs.tabList[index].templateContent = oldData.templateContent
 				editTabs.tabList[index].isEdited = true
+				// 新节点对象来自 /tree，不含会话字段；不一起搬的话树一刷新红点还在、编辑时刻却清空了
+				editTabs.tabList[index].editTime = oldData.editTime
 			}
 		}
 	}
@@ -110,6 +113,9 @@ export const useTemplateEditTabs = (getNode: (id: number) => Tree | undefined) =
 			if (content === tab.originalTemplateContent) {
 				tab.isEdited = false
 				activeTab.value.isEdited = false
+				// 编辑时刻与红点同生命周期：回到基线就不再是「未保存改动」，留着会指着一个已消失的状态
+				tab.editTime = undefined
+				activeTab.value.editTime = undefined
 				return
 			}
 
@@ -117,6 +123,11 @@ export const useTemplateEditTabs = (getNode: (id: number) => Tree | undefined) =
 			if (id === prevId && content !== prevContent) {
 				tab.isEdited = true
 				activeTab.value.isEdited = true
+				// 每次内容变更都刷新，语义是「最近一次编辑」而非「首次编辑」——
+				// 连续改十分钟还显示开始时刻的话，浮层会比红点更容易让人误判改动量
+				const clock = formatEditClock(new Date())
+				tab.editTime = clock
+				activeTab.value.editTime = clock
 			}
 		}
 	)
@@ -224,6 +235,7 @@ export const useTemplateEditTabs = (getNode: (id: number) => Tree | undefined) =
 	const applyEditRollback = (tabs: Tree[]) => {
 		tabs.forEach(tab => {
 			tab.isEdited = false
+			tab.editTime = undefined
 			tab.originalTemplateContent = tab.templateContent
 		})
 	}
@@ -236,6 +248,7 @@ export const useTemplateEditTabs = (getNode: (id: number) => Tree | undefined) =
 		tabs.forEach(tab => {
 			tab.templateContent = tab.originalTemplateContent
 			tab.isEdited = false
+			tab.editTime = undefined
 		})
 	}
 
@@ -244,6 +257,7 @@ export const useTemplateEditTabs = (getNode: (id: number) => Tree | undefined) =
 		tab.templateContent = content
 		tab.originalTemplateContent = content
 		tab.isEdited = false
+		tab.editTime = undefined
 	}
 
 	// 本域复位

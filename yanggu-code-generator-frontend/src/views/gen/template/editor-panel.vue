@@ -41,7 +41,7 @@
 			>
 				<el-tab-pane v-for="tabItem in state.tabList" :key="tabItem.id" :name="tabItem.id" closable>
 					<template #label>
-						<node-tooltip :node="tabItem" placement="bottom">
+						<node-tooltip :node="tabItem">
 							<div class="tab-label">
 								<!-- 修改时添加小红点 -->
 								<el-badge is-dot :hidden="!tabItem.isEdited">

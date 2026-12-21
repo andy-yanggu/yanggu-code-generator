@@ -43,7 +43,7 @@
 					@node-collapse="handleNodeCollapse"
 				>
 					<template #default="{ node, data }">
-						<node-tooltip :node="data" placement="right">
+						<node-tooltip :node="data">
 							<div class="custom-tree-node">
 								<!-- 修改时添加小红点 -->
 								<el-badge is-dot :hidden="!data.isEdited">
