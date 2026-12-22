@@ -86,8 +86,13 @@ public class TemplateGroupPropertyServiceImpl extends ServiceImpl<TemplateGroupP
     public void update(TemplateGroupPropertyDTO dto) {
         //唯一性校验等
         checkUnique(dto);
-        TemplateGroupPropertyEntity formEntity = templateGroupPropertyMapstruct.dtoToEntity(dto);
         TemplateGroupPropertyEntity dbEntity = selectById(dto.getId());
+        //属性键被修改时，旧键可能仍被模板内容或项目/表/枚举配置引用，改后会导致取值断裂，
+        //故对旧键执行与删除链路一致的引用校验
+        if (!Objects.equals(dto.getPropKey(), dbEntity.getPropKey())) {
+            checkReference(List.of(dbEntity), "模板组属性键已被引用，无法修改：");
+        }
+        TemplateGroupPropertyEntity formEntity = templateGroupPropertyMapstruct.dtoToEntity(dto);
         templateGroupPropertyMapper.updateById(formEntity);
     }
 
@@ -108,7 +113,7 @@ public class TemplateGroupPropertyServiceImpl extends ServiceImpl<TemplateGroupP
     public void deleteList(List<Long> idList) {
         List<TemplateGroupPropertyEntity> dbEntityList = templateGroupPropertyMapper.selectByIds(idList);
         //删除校验
-        checkReference(dbEntityList);
+        checkReference(dbEntityList, "模板组属性已被引用，无法删除：");
         //关联删除
         templateGroupPropertyMapper.deleteByIds(idList);
     }
@@ -240,13 +245,15 @@ public class TemplateGroupPropertyServiceImpl extends ServiceImpl<TemplateGroupP
     }
 
     /**
-     * 校验能否被删除：覆盖引用 + 模板隐式引用检测。
+     * 校验属性是否仍被引用：覆盖引用 + 模板隐式引用检测。删除属性、或修改属性键（旧键失效）前均需调用。
      * 属性 (templateGroupId=G, propKey=K) 被引用，当且仅当某个绑定到组 G 的产品
      * （项目/表/枚举）在其 templateGroupPropertyData 中显式存过 key=K，
      * 或组内模板内容以 ${xxxTemplatePropertyData.propKey} 形式引用该属性。
-     * 此时删除属性会让用户配置值变孤儿、或让模板取到空值，故拦截并聚合报错。
+     * 此时删除或改键会让用户配置值变孤儿、或让模板取到空值，故拦截并聚合报错。
+     *
+     * @param messagePrefix 命中引用时抛出的报错前缀，用于区分“无法删除”与“无法修改”场景
      */
-    private void checkReference(List<TemplateGroupPropertyEntity> dbEntityList) {
+    private void checkReference(List<TemplateGroupPropertyEntity> dbEntityList, String messagePrefix) {
         if (CollUtil.isEmpty(dbEntityList)) {
             return;
         }
@@ -326,7 +333,7 @@ public class TemplateGroupPropertyServiceImpl extends ServiceImpl<TemplateGroupP
         }
 
         if (CollUtil.isNotEmpty(referenceList)) {
-            throw new BusinessException("模板组属性已被引用，无法删除：" + String.join("；", referenceList));
+            throw new BusinessException(messagePrefix + String.join("；", referenceList));
         }
     }
 
