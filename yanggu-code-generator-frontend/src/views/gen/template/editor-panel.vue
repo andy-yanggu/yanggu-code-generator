@@ -283,6 +283,8 @@ defineExpose({
 :deep(.el-badge__content.is-dot) {
 	height: 6px;
 	width: 6px;
+	/* EP 默认带 1px 白边框，border-box 下红芯只剩 4px，深色浮层上还会露白圈，去掉保证实心 6px */
+	border: none;
 }
 
 /* el-header 是 flex-shrink: 0 的固定 60px 盒：展开面板后按钮换成两行，内容会直接溢出盒外压住编辑器首行，改成随内容自适应（评审 I1） */

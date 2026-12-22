@@ -1,14 +1,11 @@
 <template>
 	<!-- 预览界面：抽屉外壳与生命周期归容器，左树 / 右编辑区下沉到面板，共享状态由 treeState 编排 -->
-	<el-drawer
-		v-model="visible"
-		:title="`模板配置（${templateGroupName}）`"
-		size="100%"
-		:modal="false"
-		body-class="template-tree-drawer-body"
-		:before-close="() => handleClose(() => (visible = false))"
-		destroy-on-close
-	>
+	<el-drawer v-model="visible" size="100%" :modal="false" body-class="template-tree-drawer-body" :before-close="() => handleClose(() => (visible = false))" destroy-on-close>
+		<!-- 头部：标题沿用 EP 的 titleId/titleClass 保留默认样式与 aria 关联，右侧跟模板组类型标签（与列表页同一 dict-tag 出口） -->
+		<template #header="{ titleId, titleClass }">
+			<span :id="titleId" :class="[titleClass, 'drawer-title']">模板编辑（{{ templateGroupName }}）</span>
+			<dict-tag class="drawer-type-tag" :value="templateGroupType" :enum-obj="TEMPLATE_GROUP_TYPES"></dict-tag>
+		</template>
 		<el-splitter class="tree-splitter" style="height: 100%">
 			<!-- 左侧：树结构 -->
 			<el-splitter-panel collapsible size="30%" style="overflow: hidden; margin-right: 5px">
@@ -53,6 +50,8 @@
 
 <script setup lang="ts">
 import { LOADING_MASK_OPTIONS } from '@/components/loading-icon/loading-mask'
+import DictTag from '@/components/dict-tag/index.vue'
+import { TEMPLATE_GROUP_TYPES } from '@/constant/enum'
 import TreePanel from '@/views/gen/template/tree-panel.vue'
 import EditorPanel from '@/views/gen/template/editor-panel.vue'
 import VariablePanel from '@/views/gen/template/variable-panel/index.vue'
@@ -210,6 +209,17 @@ defineExpose({
 }
 </style>
 <style scoped>
+/* 覆写 EP 标题默认 flex: 1，让类型标签紧跟标题文字而非被推到最右侧 */
+.drawer-title {
+	flex: none;
+	margin-right: 8px;
+}
+
+/* 标签吃掉头部剩余空间，把关闭按钮推回最右（标题不再 flex: 1 后无人撑开） */
+.drawer-type-tag {
+	margin-right: auto;
+}
+
 .editor-area {
 	position: relative;
 	display: flex;

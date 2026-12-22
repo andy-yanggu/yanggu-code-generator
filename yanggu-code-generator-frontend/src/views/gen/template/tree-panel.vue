@@ -481,5 +481,7 @@ defineExpose({
 :deep(.el-badge__content.is-dot) {
 	height: 6px;
 	width: 6px;
+	/* EP 默认带 1px 白边框，border-box 下红芯只剩 4px，深色浮层上还会露白圈，去掉保证实心 6px */
+	border: none;
 }
 </style>

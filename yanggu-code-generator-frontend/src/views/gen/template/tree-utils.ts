@@ -133,7 +133,76 @@ export const joinFileName = (editTabs: Tree[]): string => {
 	}
 }
 
-// 获取节点的图标：目录区分展开/收起，二进制按扩展名区分图片/未知
+// 扩展名 → 文件类型图标映射（icon-ft-* 为 IDEA 原版文件类型图标，见 icons/iconfont/modules/file-type.ts）
+// 纯查表：命中返回图标名，未命中返回 undefined，由 getIcon 按节点类型决定兜底图标
+// IDEA 无专属图标的类型（pdf/office/音视频等）归 icon-ft-any，与 IDEA 显示通用文件图标的行为一致
+const FILE_TYPE_ICON_MAP: Record<string, string> = {
+	java: 'icon-ft-java',
+	vue: 'icon-ft-vue',
+	ts: 'icon-ft-ts',
+	js: 'icon-ft-js',
+	mjs: 'icon-ft-js',
+	cjs: 'icon-ft-js',
+	html: 'icon-ft-html',
+	htm: 'icon-ft-html',
+	css: 'icon-ft-css',
+	scss: 'icon-ft-css',
+	less: 'icon-ft-css',
+	xml: 'icon-ft-xml',
+	sql: 'icon-ft-sql',
+	md: 'icon-ft-md',
+	markdown: 'icon-ft-md',
+	json: 'icon-ft-json',
+	yml: 'icon-ft-yaml',
+	yaml: 'icon-ft-yaml',
+	png: 'icon-ft-image',
+	jpg: 'icon-ft-image',
+	jpeg: 'icon-ft-image',
+	svg: 'icon-ft-image',
+	gif: 'icon-ft-image',
+	bmp: 'icon-ft-image',
+	ico: 'icon-ft-image',
+	pdf: 'icon-ft-any',
+	zip: 'icon-ft-archive',
+	rar: 'icon-ft-archive',
+	'7z': 'icon-ft-archive',
+	tar: 'icon-ft-archive',
+	gz: 'icon-ft-archive',
+	jar: 'icon-ft-archive',
+	class: 'icon-ft-class',
+	py: 'icon-ft-any',
+	exe: 'icon-ft-any',
+	txt: 'icon-ft-text',
+	log: 'icon-ft-text',
+	doc: 'icon-ft-any',
+	docx: 'icon-ft-any',
+	xls: 'icon-ft-any',
+	xlsx: 'icon-ft-any',
+	ppt: 'icon-ft-any',
+	pptx: 'icon-ft-any',
+	mp4: 'icon-ft-any',
+	mp3: 'icon-ft-any',
+	iso: 'icon-ft-any',
+	gitignore: 'icon-ft-gitignore',
+	dockerfile: 'icon-ft-docker'
+}
+
+// 按文件名取文件类型图标：先剥模板后缀 .ftl（如 index.vue.ftl），再取最后一段扩展名查表
+// 保持 0 import 纯函数（AGENTS §3.6）；无扩展名/未收录扩展名返回 undefined，兜底交给调用方
+export const getFileIcon = (fileName?: string): string | undefined => {
+	if (!fileName) {
+		return undefined
+	}
+	const lower = fileName.toLowerCase()
+	const name = lower.endsWith('.ftl') ? lower.slice(0, -4) : lower
+	const dot = name.lastIndexOf('.')
+	if (dot < 0) {
+		return undefined
+	}
+	return FILE_TYPE_ICON_MAP[name.slice(dot + 1)]
+}
+
+// 获取节点的图标：目录区分展开/收起；模板文件与二进制按扩展名取文件类型图标，未命中再按类型兜底
 // imageTypeList 由调用方注入（v2 侧传 IMAGE_TYPE_LIST 常量），保持本模块无状态
 export const getIcon = (node: { expanded?: boolean }, data: Tree, imageTypeList: string[]): string => {
 	if (data.templateType === 0) {
@@ -143,14 +212,13 @@ export const getIcon = (node: { expanded?: boolean }, data: Tree, imageTypeList:
 			return 'icon-folder'
 		}
 	} else if (data.templateType === 1) {
-		return 'icon-file-text'
+		return getFileIcon(data.fileName) ?? 'icon-file-text'
 	} else if (data.templateType === 2) {
-		const some = imageTypeList.some(item => data.binaryOriginalFileName?.endsWith(item))
-		if (some) {
-			return 'icon-file-image'
-		} else {
-			return 'icon-file-unknown'
+		const isImage = imageTypeList.some(item => data.binaryOriginalFileName?.endsWith(item))
+		if (isImage) {
+			return getFileIcon(data.binaryOriginalFileName) ?? 'icon-file-image'
 		}
+		return getFileIcon(data.binaryOriginalFileName) ?? 'icon-file-unknown'
 	} else {
 		return 'icon-file-unknown'
 	}
@@ -170,10 +238,14 @@ export interface NodeTipRow {
 	value: string
 }
 
-// 构造节点浮行的唯一所在地：顺序固定 备注 -> 创建时间 -> 最后更新，空值整行丢弃（不渲染占位横线）
+// 构造节点浮行的唯一所在地：顺序固定 状态（仅未保存时）-> 备注 -> 创建时间 -> 最后更新，空值整行丢弃（不渲染占位横线）
 // 保持纯函数以便在 vitest 的 node 环境下直接单测
 export const buildNodeTipRows = (node: Tree): NodeTipRow[] => {
 	const rows: NodeTipRow[] = []
+	if (node.isEdited) {
+		// editTime 缺失时退化为纯状态词：refreshTabData 能把 isEdited 单独置回 true，兜底免得渲染出「未保存 undefined」
+		rows.push({ label: '状态', value: node.editTime ? `未保存 ${node.editTime}` : '未保存' })
+	}
 	if (node.templateDesc) {
 		rows.push({ label: '备注', value: node.templateDesc })
 	}

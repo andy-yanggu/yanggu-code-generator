@@ -3,10 +3,13 @@
 		<template #content>
 			<div class="node-tip">
 				<div class="node-tip-head">
-					<el-tag size="small" effect="plain">{{ typeLabel }}</el-tag>
-					<!-- 与节点/标签页左侧红点同源（都读 isEdited）；这里额外带出本次会话的编辑时刻 -->
-					<el-tag v-if="node.isEdited" size="small" type="warning" effect="light">{{ editLabel }}</el-tag>
-					<span class="node-tip-name">{{ node.fileName }}</span>
+					<dict-tag :value="node.templateType" :enum-obj="TEMPLATE_TYPES"></dict-tag>
+					<!-- 图标与树/标签页同一 getIcon 出口；浮层拿不到展开态，目录固定收起态（口径与 tab 一致） -->
+					<svg-icon :icon="nodeIcon"></svg-icon>
+					<!-- 红点与树/标签页同语义（都读 isEdited），这里包文件名；未保存+时刻已下沉为 body 的状态行 -->
+					<el-badge is-dot :hidden="!node.isEdited">
+						<span class="node-tip-name">{{ node.fileName }}</span>
+					</el-badge>
 				</div>
 				<!-- 全空时只留标题行，不渲染空的 grid 容器（也就不会出现一条孤零零的分隔线） -->
 				<div v-if="tipRows.length > 0" class="node-tip-body">
@@ -26,7 +29,10 @@
 
 <script setup lang="ts">
 import type { Placement } from 'element-plus'
-import { buildNodeTipRows, getTemplateTypeLabel, type Tree } from './tree-utils'
+import { buildNodeTipRows, getIcon, IMAGE_TYPE_LIST, type Tree } from './tree-utils'
+import { TEMPLATE_TYPES } from '@/constant/enum.ts'
+import DictTag from '@/components/dict-tag/index.vue'
+import SvgIcon from '@/components/svg-icon/index.vue'
 
 defineOptions({
 	name: 'GenTemplateNodeTooltip'
@@ -44,11 +50,9 @@ const props = withDefaults(
 	}
 )
 
-const typeLabel = computed(() => getTemplateTypeLabel(props.node.templateType))
 const tipRows = computed(() => buildNodeTipRows(props.node))
-// editTime 缺失时退化为纯状态词：refreshTabData 能把 isEdited 单独置回 true，
-// 兜底一层免得浮层上渲染出「未保存 undefined」
-const editLabel = computed(() => (props.node.editTime ? `未保存 ${props.node.editTime}` : '未保存'))
+// 目录固定收起态文件夹：浮层不感知树的展开状态，与 tab 标签同一口径
+const nodeIcon = computed(() => getIcon({ expanded: false }, props.node, IMAGE_TYPE_LIST))
 </script>
 
 <style scoped>
@@ -71,6 +75,17 @@ const editLabel = computed(() => (props.node.editTime ? `未保存 ${props.node.
 
 .node-tip-name {
 	word-break: break-all;
+}
+
+/* 红点与树/标签页同口径：EP 默认 is-dot 是 8px，那边都压到 6px，这里不跟就会显大 */
+:deep(.el-badge__content.is-fixed.is-dot) {
+	right: 0;
+}
+:deep(.el-badge__content.is-dot) {
+	height: 6px;
+	width: 6px;
+	/* EP 默认带 1px 白边框，border-box 下红芯只剩 4px，深色浮层上还会露白圈，去掉保证实心 6px */
+	border: none;
 }
 
 .node-tip-body {

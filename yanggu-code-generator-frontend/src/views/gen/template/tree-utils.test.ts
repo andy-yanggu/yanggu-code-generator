@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildFileList, buildNodeTipRows, buildTree, collectDirtyFiles, findByIdFromTree, formatEditClock, getFullPathById, getIcon, getTemplateTypeLabel, joinFileName, type Tree } from './tree-utils'
+import { buildFileList, buildNodeTipRows, buildTree, collectDirtyFiles, findByIdFromTree, formatEditClock, getFileIcon, getFullPathById, getIcon, getTemplateTypeLabel, joinFileName, type Tree } from './tree-utils'
 
 // 构造树节点的最小工厂：只必填 id/fileName/templateType，其余给合理默认，便于各用例覆写
 const makeNode = (over: Partial<Tree> & { id: number; fileName: string; templateType: number }): Tree => ({
@@ -179,12 +179,24 @@ describe('getIcon', () => {
 		expect(getIcon({ expanded: false }, makeNode({ id: 1, fileName: 'a.ftl', templateType: 1 }), imageTypeList)).toBe('icon-file-text')
 	})
 
-	it('二进制图片按扩展名命中用图片图标', () => {
-		expect(getIcon({ expanded: false }, makeNode({ id: 1, fileName: 'logo', templateType: 2, binaryOriginalFileName: 'logo.png' }), imageTypeList)).toBe('icon-file-image')
+	it('二进制图片按扩展名命中用对应文件类型图标', () => {
+		expect(getIcon({ expanded: false }, makeNode({ id: 1, fileName: 'logo', templateType: 2, binaryOriginalFileName: 'logo.png' }), imageTypeList)).toBe('icon-ft-image')
 	})
 
-	it('非图片二进制用未知图标', () => {
-		expect(getIcon({ expanded: false }, makeNode({ id: 1, fileName: 'lib', templateType: 2, binaryOriginalFileName: 'app.jar' }), imageTypeList)).toBe('icon-file-unknown')
+	it('非图片二进制命中映射时用对应文件类型图标', () => {
+		expect(getIcon({ expanded: false }, makeNode({ id: 1, fileName: 'lib', templateType: 2, binaryOriginalFileName: 'app.jar' }), imageTypeList)).toBe('icon-ft-archive')
+	})
+
+	it('非图片二进制未命中映射时用未知图标', () => {
+		expect(getIcon({ expanded: false }, makeNode({ id: 1, fileName: 'lib', templateType: 2, binaryOriginalFileName: 'data.bin' }), imageTypeList)).toBe('icon-file-unknown')
+	})
+
+	it('二进制图片扩展名未命中映射时降级为图片图标', () => {
+		expect(getIcon({ expanded: false }, makeNode({ id: 1, fileName: 'pic', templateType: 2, binaryOriginalFileName: 'pic.webp' }), [...imageTypeList, 'webp'])).toBe('icon-file-image')
+	})
+
+	it('模板文件按剥离 .ftl 后的扩展名命中文件类型图标', () => {
+		expect(getIcon({ expanded: false }, makeNode({ id: 1, fileName: 'index.vue.ftl', templateType: 1 }), imageTypeList)).toBe('icon-ft-vue')
 	})
 
 	it('二进制缺少原始文件名时降级为未知图标', () => {
@@ -193,6 +205,69 @@ describe('getIcon', () => {
 
 	it('未知类型兜底为未知图标', () => {
 		expect(getIcon({ expanded: false }, makeNode({ id: 1, fileName: 'x', templateType: 9 }), imageTypeList)).toBe('icon-file-unknown')
+	})
+})
+
+describe('getFileIcon', () => {
+	it('常见代码文件扩展名命中对应图标', () => {
+		expect(getFileIcon('BaseEntity.java')).toBe('icon-ft-java')
+		expect(getFileIcon('index.vue')).toBe('icon-ft-vue')
+		expect(getFileIcon('main.ts')).toBe('icon-ft-ts')
+		expect(getFileIcon('app.js')).toBe('icon-ft-js')
+		expect(getFileIcon('index.html')).toBe('icon-ft-html')
+		expect(getFileIcon('style.css')).toBe('icon-ft-css')
+		expect(getFileIcon('pom.xml')).toBe('icon-ft-xml')
+		expect(getFileIcon('init.sql')).toBe('icon-ft-sql')
+		expect(getFileIcon('README.md')).toBe('icon-ft-md')
+		expect(getFileIcon('package.json')).toBe('icon-ft-json')
+		expect(getFileIcon('application.yml')).toBe('icon-ft-yaml')
+	})
+
+	it('先剥模板后缀 .ftl 再取扩展名', () => {
+		expect(getFileIcon('index.vue.ftl')).toBe('icon-ft-vue')
+		expect(getFileIcon('BaseEntity.java.ftl')).toBe('icon-ft-java')
+		expect(getFileIcon('use-init-form.ts.ftl')).toBe('icon-ft-ts')
+		// 纯 .ftl 剥离后无扩展名，返回 undefined 交给兜底
+		expect(getFileIcon('pom.ftl')).toBeUndefined()
+	})
+
+	it('扩展名大小写不敏感', () => {
+		expect(getFileIcon('LOGO.PNG')).toBe('icon-ft-image')
+		expect(getFileIcon('Index.Vue.FTL')).toBe('icon-ft-vue')
+	})
+
+	it('多段扩展名取最后一段（d.ts 归 ts）', () => {
+		expect(getFileIcon('env.d.ts')).toBe('icon-ft-ts')
+		expect(getFileIcon('archive.tar.gz')).toBe('icon-ft-archive')
+	})
+
+	it('同族扩展名归并到同一图标', () => {
+		expect(getFileIcon('customer.scss')).toBe('icon-ft-css')
+		expect(getFileIcon('theme.less')).toBe('icon-ft-css')
+		expect(getFileIcon('config.yaml')).toBe('icon-ft-yaml')
+		expect(getFileIcon('photo.jpeg')).toBe('icon-ft-image')
+		expect(getFileIcon('anim.gif')).toBe('icon-ft-image')
+		expect(getFileIcon('doc.docx')).toBe('icon-ft-any')
+		expect(getFileIcon('sheet.xlsx')).toBe('icon-ft-any')
+		expect(getFileIcon('slides.pptx')).toBe('icon-ft-any')
+		expect(getFileIcon('backup.rar')).toBe('icon-ft-archive')
+		expect(getFileIcon('server.log')).toBe('icon-ft-text')
+		expect(getFileIcon('module.mjs')).toBe('icon-ft-js')
+	})
+
+	it('点开头文件（.gitignore）也能命中', () => {
+		expect(getFileIcon('.gitignore')).toBe('icon-ft-gitignore')
+	})
+
+	it('未收录扩展名返回 undefined', () => {
+		expect(getFileIcon('data.bin')).toBeUndefined()
+		expect(getFileIcon('font.woff2')).toBeUndefined()
+	})
+
+	it('无扩展名或空值返回 undefined', () => {
+		expect(getFileIcon('Dockerfile')).toBeUndefined()
+		expect(getFileIcon('')).toBeUndefined()
+		expect(getFileIcon(undefined)).toBeUndefined()
 	})
 })
 
@@ -234,8 +309,19 @@ describe('buildNodeTipRows', () => {
 		expect(rows.map(row => row.label)).toEqual(['创建时间', '最后更新'])
 	})
 
-	it('editTime 不进入浮行（它只在标题行的未保存徽标上出现）', () => {
-		const rows = buildNodeTipRows(makeNode({ id: 1, fileName: 'a.ftl', templateType: 1, isEdited: true, editTime: '14:23:07' }))
+	it('未保存时状态行居首，带出本次会话的编辑时刻', () => {
+		const rows = buildNodeTipRows(makeNode({ id: 1, fileName: 'a.ftl', templateType: 1, isEdited: true, editTime: '14:23:07', templateDesc: '生成 Service' }))
+		expect(rows[0]).toEqual({ label: '状态', value: '未保存 14:23:07' })
+		expect(rows.map(row => row.label)).toEqual(['状态', '备注'])
+	})
+
+	it('isEdited 但 editTime 缺失时退化为纯状态词，不渲染 undefined', () => {
+		const rows = buildNodeTipRows(makeNode({ id: 1, fileName: 'a.ftl', templateType: 1, isEdited: true }))
+		expect(rows).toEqual([{ label: '状态', value: '未保存' }])
+	})
+
+	it('干净节点不产出状态行（editTime 残留也不展示，以 isEdited 为准）', () => {
+		const rows = buildNodeTipRows(makeNode({ id: 1, fileName: 'a.ftl', templateType: 1, isEdited: false, editTime: '14:23:07' }))
 		expect(rows).toEqual([])
 	})
 })
