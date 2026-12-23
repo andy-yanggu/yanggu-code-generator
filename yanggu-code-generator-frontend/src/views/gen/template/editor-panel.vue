@@ -2,11 +2,11 @@
 	<el-container v-if="state.tabList.length > 0" style="height: 100%">
 		<!-- 头部操作区域 -->
 		<el-header style="display: flex; flex-direction: column; padding: 0 5px 5px 5px; margin-bottom: 10px">
-			<el-row style="margin-bottom: 5px">
-				<el-col :span="17" style="padding-left: 10px">
+			<el-row class="head-row">
+				<el-col class="path-col">
 					<text-tooltip :title="`路径：${fullFilePath}`" :tooltip-content="fullFilePath" max-width="100%"></text-tooltip>
 				</el-col>
-				<el-col :span="7" style="text-align: right">
+				<el-col class="action-col">
 					<el-tooltip content="用当前编辑内容试渲染" placement="bottom">
 						<el-button v-if="![0, 2].includes(activeTabItem.templateType)" size="small" type="warning" :icon="DocumentChecked" @click="testTemplateContent"> 测试 </el-button>
 					</el-tooltip>
@@ -30,15 +30,7 @@
 				</el-col>
 			</el-row>
 			<el-divider style="margin: 5px 0"></el-divider>
-			<el-tabs
-				ref="tabsRef"
-				v-model="state.activeItemId"
-				style="--el-tabs-header-height: 35px"
-				tab-position="top"
-				type="card"
-				@tab-click="handleTabClick"
-				@tab-remove="handleTabRemove"
-			>
+			<el-tabs ref="tabsRef" v-model="state.activeItemId" tab-position="top" type="card" @tab-click="handleTabClick" @tab-remove="handleTabRemove">
 				<el-tab-pane v-for="tabItem in state.tabList" :key="tabItem.id" :name="tabItem.id" closable>
 					<template #label>
 						<node-tooltip :node="tabItem">
@@ -290,5 +282,48 @@ defineExpose({
 /* el-header 是 flex-shrink: 0 的固定 60px 盒：展开面板后按钮换成两行，内容会直接溢出盒外压住编辑器首行，改成随内容自适应（评审 I1） */
 :deep(.el-header) {
 	height: auto;
+}
+
+/* 路径与按钮各占一侧，不再用 :span 切宽度 */
+.head-row {
+	margin-bottom: 5px;
+	align-items: center;
+}
+
+/* 路径列可压缩（text-tooltip 自带省略号），按钮列 flex: none 不参与压缩：
+   展开变量面板后编辑区变窄，按钮行实测差 47px 就会换行，把 el-header 从 95px 顶到 119px */
+.path-col {
+	padding-left: 10px;
+	flex: 1 1 0;
+	min-width: 0;
+}
+
+.action-col {
+	flex: none;
+	text-align: right;
+	white-space: nowrap;
+}
+
+/* tab 栏高度随内容自适应：原先写死 --el-tabs-header-height: 35px，而标签内容实测只有 21.2px，上下各空 7px */
+:deep(.el-tabs--card > .el-tabs__header) {
+	height: auto;
+	/* EP 默认 15px，与 tab 栏高度无关，一并收窄，让编辑器更早开始 */
+	margin-bottom: 8px;
+}
+
+/* 只写上下两侧：EP 的 is-closable:hover 靠改 padding-left/right 给关闭按钮腾位置，写成 shorthand 会因同权重+后置而把它盖掉 */
+:deep(.el-tabs--card > .el-tabs__header .el-tabs__item) {
+	height: auto;
+	/* 上侧比下侧多 1px：脏文件红点用 translateY(-50%) 挂在标签上沿之外，而 nav-wrap 是 overflow: hidden，全 0 会裁掉红点顶部 0.8px */
+	padding-top: 3px;
+	padding-bottom: 2px;
+}
+
+/* tab 多到出现滚动箭头时：EP 写死 line-height: 44px，栏高降到 26.8 后箭头中心比标题低 8.9px 且被 nav-wrap 裁切，改居中对齐 */
+:deep(.el-tabs--card > .el-tabs__header .el-tabs__nav-prev),
+:deep(.el-tabs--card > .el-tabs__header .el-tabs__nav-next) {
+	top: 50%;
+	line-height: 1;
+	transform: translateY(-50%);
 }
 </style>
