@@ -1,0 +1,351 @@
+// 覆盖 Element Plus 样式
+
+/* ==================== 菜单 ==================== */
+.el-menu {
+  border-right: none !important;
+}
+
+.el-menu-item,
+.el-sub-menu__title {
+  display: flex;
+  align-items: center; /* 图标+文字垂直居中 */
+  color: var(--el-text-color-primary) !important;
+  height: var(--menu-item-height) !important;
+  line-height: var(--menu-item-height) !important;
+  overflow: hidden;
+  transition: color var(--transition-duration-base), background-color var(--transition-duration-base);
+}
+
+.el-menu.el-menu--horizontal {
+  border-bottom: none !important;
+}
+
+/* 菜单图标 */
+.el-menu-item .svg-icon,
+.el-sub-menu__title .svg-icon {
+  font-size: var(--menu-icon-font-size) !important;
+  display: inline-block;
+  width: var(--menu-icon-width); /* 固定宽度，保证对齐 */
+  margin-right: var(--menu-icon-gap);
+  flex-shrink: 0;
+  text-align: center;
+  color: var(--el-text-color-primary) !important;
+  transition: color var(--transition-duration-base);
+}
+
+/* 折叠时隐藏文字 */
+.el-menu--collapse .menu-title {
+  width: 0;
+  overflow: hidden;
+}
+
+/* 菜单选中状态 */
+.el-menu-item.is-active {
+  box-shadow: inset calc(var(--menu-active-indicator-width) + var(--menu-active-indicator-offset)) 0 0 var(--el-color-primary), inset calc((var(--menu-active-indicator-width) + var(--menu-active-indicator-offset)) * -1) 0 0 var(--el-color-primary);
+  background-color: var(--el-color-primary-light-9) !important;
+}
+
+.el-menu-item.is-active .menu-title {
+  color: var(--el-color-primary) !important;
+}
+
+.el-menu-item.is-active .svg-icon {
+  color: var(--el-color-primary) !important;
+}
+
+/* 子菜单选中状态：只高亮文字和图标，不添加背景色 */
+.el-sub-menu.is-active > .el-sub-menu__title .menu-title {
+  color: var(--el-color-primary) !important;
+}
+
+.el-sub-menu.is-active > .el-sub-menu__title .svg-icon {
+  color: var(--el-color-primary) !important;
+}
+
+/* 菜单悬浮状态 */
+.el-menu-item:hover {
+  background-color: var(--el-color-primary-light-9) !important;
+}
+
+.el-menu-item:hover .menu-title,
+.el-sub-menu__title:hover .menu-title {
+  color: var(--el-color-primary) !important;
+}
+
+.el-menu-item:hover .svg-icon,
+.el-sub-menu__title:hover .svg-icon {
+  color: var(--el-color-primary) !important;
+  transform: scale(var(--icon-hover-transform-scale)) translateY(var(--icon-hover-transform-translate-y));
+}
+
+.el-sub-menu__title:hover {
+  background-color: var(--el-color-primary-light-9) !important;
+}
+
+/* ==================== 表格 ==================== */
+.el-table {
+  /* 表头底色与网格线都取中性面令牌，与页面底同色源；
+     EP 出厂的 --el-table-border-color 是 #ebeef5，偏蓝且比卡片边框还重 */
+  --el-table-header-bg-color: var(--app-surface-header);
+
+  /* 表头文字改取 rgba(0, 0, 0, .6)（对齐 EleAdmin）：叠在 --app-surface-header(#f7f8fa) 上合成约 rgb(99,99,100)，
+     比正文 primary（rgb(48,49,51)）浅一档，方向仍是「数据最重、列名退后」；分层靠字重 + 这点色差，不靠加深压人。
+     之所以现在能用 .6：全局字体栈已去掉 Microsoft YaHei（见 variables.scss），中文落到有多档的 sans-serif 兜底，
+     600 字重命中真·中间字重而非雅黑的硬跳 Bold —— .6 + 600 必须与去雅黑栈配套，任改其一都不成立（旧注释曾记
+     「单用 .6 观感不对」，正是因为当时栈里还钉着雅黑）。已实测排除、别再试回去的取值：
+     - .83：合成 rgb(42,42,43) 比正文还深，层级方向反过来（从字重倒挂换成颜色倒挂）。
+     正文保持 primary 不变（对方是 rgba(0,0,0,.88)，合成 rgb(31,31,31)，与 #303133 只差 17 个灰阶）。
+     下面 html.dark 的覆盖是本行前提 —— alpha 黑在暗色下不可读，不要拆掉。 */
+  --el-table-header-text-color: rgba(0, 0, 0, 0.7);
+  --el-table-text-color: var(--el-text-color-primary);
+  --el-table-border-color: var(--app-hairline);
+
+  /* 数字等宽保险，不是在校对一个看得见的问题。实测（本机 Windows）：
+     - 旧栈下真实混排数字串本来就没有逐位漂移（'2025-03-14 09:45:29' 与把 1 换成 0 的同为 130px），
+       所以表格数字列并没有因字宽错位；
+     - 本行确实生效：旧栈下 1×10 由 68.518px 变 77.866px（但那只出现在同一字形连续重复的测量场景）；
+     - 低层写法 font-feature-settings:"tnum" 本机量不出变化，别把本行换成它。
+     真正的价值在 macOS：SF Pro 的 '1' 确实更窄，这里作为跨平台兜底。 */
+  font-variant-numeric: tabular-nums;
+}
+
+/* 表头字重改 600（对齐 EleAdmin）。
+   前提：全局字体栈已去掉 Microsoft YaHei（见 variables.scss），中文不再钉死在两档，
+   而是落到有多档的 sans-serif 兜底。本机 14px canvas 墨量实测（该兜底栈）：
+   400=113644 / 500=140952 / 600=173290 / 700=173290 —— 400→500→600 三档真实存在，
+   600 落在这个兜底字体设计好的 Bold 面（笔画是画出来的粗、非浏览器描边），配合上面 rgba(0,0,0,.6) 的
+   中灰字色把视觉重量稀释，才得到 EleAdmin 那种「有分量但不刺眼」的自然观感。
+   反面教材（回到旧结论的条件）：若把 Microsoft YaHei 写回栈，中文只剩 400/700 两档，
+   600 会硬跳到雅黑 Bold（墨量 +33%）、观感发硬 —— 所以 600 与去雅黑栈是绑定项，不可拆开。
+   描边伪加粗（-webkit-text-stroke）依旧禁用：实测它会让该元素退出 ClearType 子像素渲染，
+   竖笔红/蓝彩边消失、只剩灰度锯齿并带灰晕，肉眼即「发软」，暗色更明显 —— 用清晰度换墨量，数据密集界面亏。
+   与 EP 同权重声明，本文件晚于 element-plus/dist/index.css 引入。 */
+.el-table thead th {
+  font-weight: 600;
+}
+
+/* 上面那个 alpha 黑的前提：暗色下必须整体换成浅色实色。
+   rgba(0,0,0,.6) 压在 --app-surface-header(#1c1f26) 上几乎不可读，
+   且暗色下 --el-text-color-* 本身已是浅色，再乘 alpha 只会越乘越暗。
+   取 --el-text-color-regular（暗色实测 #cfd3dc / rgb(207,211,220)），
+   与正文 rgb(229,234,243) 仍保持「表头退一档」的方向。
+   选择器必须写全 `html.dark .el-table`：这些变量是在 .el-table 上就近生效的，
+   只挂 `html.dark` 的同名声明抢不过它（实测会静默无效）。 */
+html.dark .el-table {
+  --el-table-header-text-color: var(--el-text-color-regular);
+}
+
+/* 表头与数据区的边界靠结构拉，不靠笔画加重（-webkit-text-stroke 会退出 ClearType，见上面字重注释第 3 条）。
+   只加厚 EP 已有的那条线，不另画一条，否则会变成 1px 网格 + 2px 分区线叠成 3px。
+   选择器必须带 `.el-table__cell.is-leaf`：那条 border 在 EP 里是
+   `.el-table th.el-table__cell.is-leaf`（特异度 0,3,1），写 `.el-table thead th`（0,1,2）会静默落空；
+   本写法多一个 thead 元素（0,3,2）故与引入顺序无关。is-leaf 恰好只命中叶子表头：
+   以后若用分组表头，重线只会落在最后一行，中间那层仍维持 1px，不需再改。实测 11 个 th 全部带 is-leaf。
+   颜色走令牌而不是字面值，因此本条不需要 html.dark 覆盖（与上面那条 alpha 黑不同）。 */
+.el-table thead th.el-table__cell.is-leaf {
+  border-bottom: 2px solid var(--app-hairline-strong);
+}
+
+/* ==================== 分页 ==================== */
+.el-pagination {
+  /* EP 出厂把 --el-pagination-border-radius 写死 2px（不吃 --el-border-radius-base），
+     于是页码成了全站唯一一个 2px 圆角的控件，与同排的每页条数下拉框、跳页输入框（都是 6px）明显脱节 */
+  --el-pagination-border-radius: var(--app-radius-base);
+
+  /* 页码框 32 → 24 见方。宽和高必须一起改：EP 的 .el-pager li 是
+     `min-width: var(--el-pagination-button-width)` + `height: var(--el-pagination-button-height)`，
+     只压高度会得到 32×24 的横扁框，比原来更难看。
+     对照实测：EleAdmin 整条分页（页码 / 前后按钮 / sizes 下拉 / jumper 输入框）统一 24px 高，
+     且字号仍是 14px —— 所以没走 size="small"（那会把字号拖到 --el-pagination-font-size-small: 12px）。 */
+  --el-pagination-button-width: 24px;
+  --el-pagination-button-height: 24px;
+
+  /* 同排两个控件的尺寸变量：jumper 的 input 盒高由 --el-component-size 推导
+     （inner 22px = 24 - 2，加 wrapper 上下各 1px → 整盒 24），压这一个就够。
+     sizes 下拉是例外，它不吃这个变量，见下面那条单独规则。 */
+  --el-component-size: 24px;
+
+  margin-top: var(--pagination-margin-top);
+  /* 整组居中而不是右对齐：.el-pagination 是 display:flex 且 .el-pager 没有 flex-grow
+     （EP 出厂只给它 font-size/list-style/margin/padding/user-select），
+     所以这一条直接把 total / sizes / prev / pager / next / jumper 当成一簇推到中间，
+     不必再逐个补 margin。弹窗内的分页共用这条全局规则，行为一致。 */
+  justify-content: center;
+}
+
+/* sizes 下拉必须单独压：EP 出厂把 .el-select__wrapper 写成硬编码
+   `min-height: 32px; padding: 4px 12px; line-height: 24px`，一个变量都不吃
+   （theme-chalk 里 min-height 只出现 32/40/24 三处，分属 default/large/small 三个类，
+   而分页内部的 select 由 el-pagination 的 size 统一驱动，无法单独给它 small）。
+   32 = 24 行高 + 上下各 4，所以 min-height 与上下 padding 要一起改：
+   只压 min-height 会被 padding 顶回 32（实测注入 --el-component-size 后 jumper 到 24、sizes 仍 32）。 */
+.el-pagination__sizes .el-select__wrapper {
+  min-height: 24px;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+/* 页码改描边式：is-background 的灰底填充 + 当前页实心主色块，视觉重量压过了表格数据。
+   线条用 inset box-shadow 而不是 border：
+   1. .el-pager li 的 height 与 line-height 相等（都是 --el-pagination-button-height），
+      真加 1px border 会让文字基线下漂；
+   2. 工具栏同类控件靠 is-link，EP 会把它的 border-color 重置为 transparent。
+   box-shadow 不参与布局，两处都不会扰动 EP 那组居中参数。 */
+.el-pagination.is-background .btn-next,
+.el-pagination.is-background .btn-prev,
+.el-pagination.is-background .el-pager li {
+  background-color: transparent;
+}
+
+/* 描边只给页码，前后翻页按钮保持裸箭头：一簇里若首尾两个按钮也画框，
+   会被读成「五个同级方块」而不是「一组页码 + 两个导航箭头」；
+   sizes 下拉与 jumper 输入框自带 EP 的框体，无需再补 */
+.el-pagination.is-background .el-pager li {
+  box-shadow: inset 0 0 0 1px var(--app-hairline);
+}
+
+.el-pagination.is-background .btn-next:hover:not(.is-disabled),
+.el-pagination.is-background .btn-prev:hover:not(.is-disabled),
+.el-pagination.is-background .el-pager li:hover:not(.is-disabled):not(.is-active) {
+  color: var(--el-color-primary);
+}
+
+.el-pagination.is-background .el-pager li:hover:not(.is-disabled):not(.is-active) {
+  box-shadow: inset 0 0 0 1px var(--el-color-primary-light-5);
+}
+
+.el-pagination.is-background .btn-next.is-active,
+.el-pagination.is-background .btn-prev.is-active,
+.el-pagination.is-background .el-pager li.is-active {
+  background-color: transparent;
+  color: var(--el-color-primary);
+}
+
+.el-pagination.is-background .el-pager li.is-active {
+  box-shadow: inset 0 0 0 1px var(--el-color-primary);
+  /* 出厂的 `.el-pager li.is-active { font-weight: bold }` 是为实心色块设计的；
+     现在当前页只剩描边 + 主色字，再叠 700 会让一个数字比表格正文重得多。
+     实测 EleAdmin 的当前页就是 400，靠描边与颜色区分已足够 */
+  font-weight: 400;
+}
+
+/* 禁用态（第 1 页的「上一页」几乎必现）：EP 会给它填 --el-disabled-bg-color，
+   不覆盖则一圈描边里夹着一块灰底，与剩下的页码不是一个控件。
+   选择器必须照 EP 那组同时给 .is-disabled 和 :disabled：btn-prev 禁用时走的是
+   原生 disabled 属性，只写 .is-disabled 会落空（实测底色仍为 #f5f7fa） */
+.el-pagination.is-background .btn-next.is-disabled,
+.el-pagination.is-background .btn-next:disabled,
+.el-pagination.is-background .btn-prev.is-disabled,
+.el-pagination.is-background .btn-prev:disabled,
+.el-pagination.is-background .el-pager li.is-disabled,
+.el-pagination.is-background .el-pager li:disabled {
+  background-color: transparent;
+  color: var(--el-pagination-button-disabled-color);
+}
+
+.el-pagination.is-background .el-pager li.is-disabled,
+.el-pagination.is-background .el-pager li:disabled {
+  box-shadow: inset 0 0 0 1px var(--el-disabled-border-color);
+}
+
+/* ==================== 表单 ==================== */
+.el-form .el-form-item__label {
+  font-weight: var(--form-label-font-weight);
+  color: var(--el-text-color-primary);
+}
+
+.el-form--inline .el-form-item {
+  margin-right: var(--form-inline-item-gap) !important;
+}
+
+/* ==================== 对话框 ==================== */
+.el-dialog {
+  padding: 0;
+}
+
+.el-dialog__header {
+  display: flex;
+  align-items: center;
+  font-weight: var(--form-label-font-weight);
+  color: var(--el-text-color-primary);
+  justify-content: space-between;
+  padding: var(--dialog-header-padding);
+  border-bottom: 1px solid var(--el-border-color);
+}
+
+.el-dialog__headerbtn {
+  position: relative !important;
+}
+
+.el-dialog__header.show-close {
+  padding-right: 0;
+}
+
+.el-dialog__body {
+  padding: var(--dialog-body-padding);
+}
+
+.el-dialog__footer {
+  padding: var(--dialog-footer-padding);
+  border-top: 1px solid var(--el-border-color);
+}
+
+/* ==================== 抽屉 ==================== */
+.el-drawer .el-drawer__header {
+  display: flex;
+  align-items: center;
+  font-weight: var(--form-label-font-weight);
+  height: var(--drawer-header-height);
+  padding: var(--drawer-header-padding);
+  margin-bottom: 0 !important;
+  font-size: var(--drawer-header-font-size);
+  border-bottom: 1px solid var(--el-border-color);
+  color: var(--el-text-color-primary);
+}
+
+/* ==================== 卡片 ==================== */
+.el-card {
+  /* EP 把 --el-card-border-radius 写死在 .el-card 规则内部（4px），:root 的同名声明会被它遮蔽，
+     所以卡片圆角必须在同样作用在 .el-card 上才能赢（同权重，本文件晚引入） */
+  --el-card-border-radius: var(--app-radius-panel);
+
+  &:not(:first-child) {
+    margin-top: var(--card-gap);
+  }
+}
+
+.el-card.is-always-shadow {
+  box-shadow: none !important;
+}
+
+/* ==================== 消息弹出框 ==================== */
+/* 确定在前，取消在后 */
+/*.el-message-box__btns {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--message-box-btn-gap);
+}
+
+.el-message-box__btns .el-button--primary {
+  order: -1; !* 让"是(Y)"排到最前 *!
+}
+
+.el-message-box__btns .el-button + .el-button {
+  margin-left: 0 !important;
+}
+
+!* ==================== 气泡确认框 ==================== *!
+!* 确定在左，取消在右（与 MessageBox 保持一致） *!
+.el-popconfirm__action {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.el-popconfirm__action .el-button--primary {
+  order: -1; !* 确认按钮排到左边 *!
+}
+
+.el-popconfirm__action .el-button + .el-button {
+  margin-left: 0 !important;
+}*/

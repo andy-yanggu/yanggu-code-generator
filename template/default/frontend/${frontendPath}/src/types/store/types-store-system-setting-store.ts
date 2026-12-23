@@ -6,6 +6,8 @@ export interface MenuSetting {
 	isOpenMenuCollapseAnimation: boolean
 	// 是否开启手风琴模式（同一时间只允许一个子菜单展开）
 	isOpenMenuUniqueOpened: boolean
+	// 是否开启菜单徽章（总开关：关闭后不轮询、不展示徽章）
+	isOpenMenuBadge: boolean
 	// 菜单展开/折叠按钮
 	isOpenMenuCollapseButton: boolean
 	// 菜单展开宽度

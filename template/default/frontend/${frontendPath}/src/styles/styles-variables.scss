@@ -1,0 +1,142 @@
+:root {
+  /* ==================== 字体栈 ==================== */
+  /* 全站唯一真源：reset.scss 的 body 与 EP 自身的 --el-font-family 都读这一条，
+     避免“改了 body 但直接用 var(--el-font-family) 的组件仍是旧栈”。
+     拉丁按 'Segoe UI' 先命中（本机系统 UI 字体），Arial 退到末尾只做度量兼容兜底。
+     【关键：故意不写任何中文字体名】原栈里有 'PingFang SC' / 'Hiragino Sans GB' / 'Microsoft YaHei'，
+     其中 'Microsoft YaHei' 只有 400/700 两个物理字重（500 塌回 Regular、600 直接跳 Bold），
+     会把中文钉死在两档、表头加粗观感发硬。去掉这三个名字后，中文经 Segoe UI/Roboto/Arial
+     （均无中文字形）落到 `sans-serif` 兜底 —— 本机该兜底字体有真实中间档（14px canvas 墨量
+     实测 400=113644 / 500=140952 / 600=700=173290，三档），这是复刻 EleAdmin 表头自然感的机制。
+     已接受的代价（本次决策明确选它）：中文渲染从此依赖本机 sans-serif 所命中的字体，跨机器不可控，
+     换机器若无中间档则表头回落到两档粗体。表单控件经 reset.scss 的 `font-family: inherit` 一并继承。
+     回归面：换栈会全站微调拉丁文字宽度（本机日期串宽实测约 -2.5%），固定宽度列可能有 1~2px 溢出或留白变化。 */
+  --el-font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+
+  /* ==================== 等宽字体栈 ==================== */
+  /* 排序依据本机实测（宽度签名法）：Cascadia Code = 58.6px/10字、Consolas = 55.0px 均存在；
+     JetBrains Mono / Menlo / SF Mono / Liberation Mono 均不存在（并回退到默认字体）。
+     不列在这串里的 generic monospace 实测解析为 Courier New（行宽 60.0、带衬线），
+     而 CodeMirror 内置主题恰好把 .cm-scroller 写成了 monospace —— 代码编辑器是这个产品的门面，
+     停在 Courier New 上很亏。
+     取 Cascadia Code 优先：Win11 自带、现代无衬线；注意它带编程连字（>= != -> 会合成单个字形），
+     若不希望模板里出现连字，把首项换成 'Cascadia Mono' 即可（度量相同）。 */
+  --app-font-mono: 'Cascadia Code', 'JetBrains Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace;
+
+  /* 同时用 EP 的命名暴露一份：variable-panel/panel-body.vue 里两处
+     var(--el-font-family-mono, Consolas, Monaco, monospace) 此前一直在走兜底（该变量从未定义），
+     补上定义即自动生效，无需改组件 */
+  --el-font-family-mono: var(--app-font-mono);
+
+  /* ==================== 圆角 ==================== */
+  /* 这里覆盖 EP 的 --el-border-radius-base 是安全的：本文件在 main.ts 里晚于
+     element-plus/dist/index.css 引入，同权重 (:root) 后来者胜。
+     但卡片圆角不能在此处覆盖：EP 把 --el-card-border-radius 定义在 .el-card 规则内部，
+     会遮蔽 :root 的同名声明，因此它归 element.scss 的 .el-card 块管。 */
+  --app-radius-base: 6px;
+  --app-radius-panel: 10px;
+  --el-border-radius-base: var(--app-radius-base);
+
+  /* ==================== 中性面 ==================== */
+  /* 页面底 / 表头 / 发丝线必须同色源。原状页面底 #f2f3f5 偏冷、表头 #f5f7fa 偏蓝，
+     两个灰阶不同源，会把版面切成无意义的碎块。
+     表头取「几乎看不出比白卡深」的一档：卡片头与表头的层级该由发丝线 + 字重来承担，
+     底色一旦压重，表格就被切成一条条灰带，视线先在色块上打折才轮到数据。
+     （上一版取 #eef0f4 是走偏了：同色源只保证灰阶同族，不等于必须更深一档。）
+     下面只是日间默认值，夜间在 html.dark 里整体换一档。 */
+  --app-surface-page: #f5f6f8;
+  --app-surface-header: #f7f8fa;
+  --app-hairline: #e8eaef;
+
+  /* 比发丝线重一档的「分区线」，目前只用于表头与数据区的边界。
+     两个约束：日间必须比 hairline 深、夜间必须比 hairline 亮（方向相反，见 html.dark）；
+     取值不自创，直接取 EP 中性灰阶的上一档 --el-border-color(#dcdfe6)，与 hairline(#e8eaef)
+     每通道差 9～12，靠 2px 厚度而不是靠压深来获得存在感。 */
+  --app-hairline-strong: #dcdfe6;
+
+  /* ==================== 过渡动画 ==================== */
+  --transition-duration-fast: 0.15s;
+  --transition-duration-base: 0.3s;
+
+  /* ==================== 图标交互 ==================== */
+  --icon-hover-transform-scale: 1.1;
+  --icon-hover-transform-translate-y: -1px;
+  /* icon-loading 步进旋转一圈的时长：12 根辐条每格 30°，1s 一圈约 83ms 一跳，再快显焦躁再慢像卡住 */
+  --icon-loading-duration: 1s;
+
+  /* ==================== 菜单 ==================== */
+  --menu-item-height: 48px;
+  --menu-icon-font-size: 16px;
+  --menu-icon-width: 20px;
+  --menu-icon-gap: 8px;
+  --menu-active-indicator-width: 3px;
+  --menu-active-indicator-offset: 1px;
+
+  /* ==================== 分页 ==================== */
+  --pagination-margin-top: 15px;
+
+  /* ==================== 表单 ==================== */
+  --form-label-font-weight: 500;
+  --form-inline-item-gap: 16px;
+
+  /* ==================== 对话框 ==================== */
+  --dialog-header-padding: 10px 30px 5px;
+  --dialog-body-padding: 20px 20px 15px;
+  --dialog-footer-padding: 15px 25px 15px 15px;
+
+  /* ==================== 抽屉 ==================== */
+  --drawer-header-height: 50px;
+  --drawer-header-padding: 0 15px;
+  --drawer-header-font-size: 15px;
+
+  /* ==================== 卡片 ==================== */
+  --card-gap: 10px;
+
+  /* ==================== 消息弹出框 ==================== */
+  --message-box-btn-gap: 12px;
+}
+
+/* 日间模式 */
+html.light {
+  /* 品牌主色：靛蓝 #3b5bdb。原状是 EP 出厂的 #409eff，且全站没有一处覆盖 ——
+     出厂蓝等于「没做过设计」，是模板感的第一来源。白字对比度 5.7:1，达 WCAG AA。 */
+  --el-color-primary: #3b5bdb;
+
+  /* EP 的 light-N / dark-2 色阶是构建期用 mix() 算死的，只改 --el-color-primary
+     它们不会跟着变，hover / active / 菜单选中态仍是出厂蓝，必须逐个重算。
+     混合模型与 EP 源码一致：light-N = 主色占 (100-N*10)% 与白混合；dark-2 = 与黑混合 20%。 */
+  --el-color-primary-dark-2: color-mix(in srgb, var(--el-color-primary) 80%, #000);
+  --el-color-primary-light-3: color-mix(in srgb, var(--el-color-primary) 70%, #fff);
+  --el-color-primary-light-5: color-mix(in srgb, var(--el-color-primary) 50%, #fff);
+  --el-color-primary-light-7: color-mix(in srgb, var(--el-color-primary) 30%, #fff);
+  --el-color-primary-light-8: color-mix(in srgb, var(--el-color-primary) 20%, #fff);
+  --el-color-primary-light-9: color-mix(in srgb, var(--el-color-primary) 10%, #fff);
+
+  --el-bg-color-page: var(--app-surface-page);
+}
+
+/* 夜间模式 */
+html.dark {
+  /* 同一色相在暗底上必须提明度：#3b5bdb 压在 #141414 上只有 3.2:1，正文会糊掉 */
+  --el-color-primary: #5b78ea;
+
+  /* 暗色下 EP 的 light-N 是与 #141414 混合而不是与白混合：
+     与白混合会得到一片发灰的浅蓝，选中态背景会亮过正文，层级倒挂。 */
+  --el-color-primary-dark-2: color-mix(in srgb, var(--el-color-primary) 80%, #000);
+  --el-color-primary-light-3: color-mix(in srgb, var(--el-color-primary) 70%, #141414);
+  --el-color-primary-light-5: color-mix(in srgb, var(--el-color-primary) 50%, #141414);
+  --el-color-primary-light-7: color-mix(in srgb, var(--el-color-primary) 30%, #141414);
+  --el-color-primary-light-8: color-mix(in srgb, var(--el-color-primary) 20%, #141414);
+  --el-color-primary-light-9: color-mix(in srgb, var(--el-color-primary) 10%, #141414);
+
+  /* 表头底色与日间同思路：只比卡片底亮一档，靠线条和字重分层，不靠色块 */
+  --app-surface-page: #16181d;
+  --app-surface-header: #1c1f26;
+  --app-hairline: #2e323b;
+
+  /* 暗色下分区线要往亮里走（压深在 #1c1f26 上会直接隐入背景），
+     与表头底 #1c1f26 每通道差 ～30，比正文底可见但不抢字。 */
+  --app-hairline-strong: #3a3f4a;
+
+  --el-bg-color-page: var(--app-surface-page);
+}

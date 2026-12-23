@@ -1,0 +1,12 @@
+/* 全局变量样式 */
+@use './variables.scss';
+/* 全局重置样式 */
+@use './reset.scss';
+/* 布局样式 */
+@use './layout.scss';
+/* 过渡动画样式 */
+@use './transition.scss';
+/* Element Plus 覆盖样式 */
+@use './element.scss';
+/* 自定义样式 */
+@use './custom.scss';

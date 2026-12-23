@@ -1,11 +1,8 @@
-import { EnumItem } from '@/types'
+import { Enum } from 'enum-plus'
 
-<#list enumModelList as enumModel>
-// ${enumModel.enumDesc}枚举
-export const ${enumModel.enumNameAllUpper}_ENUM: EnumItem[] = [
-<#list enumModel.enumItemList as item >
-    {  label: '${item.enumItemDesc}', value: <#if item.enumItemCode?is_string>'${item.enumItemCode}'<#else>${item.enumItemCode}</#if> }<#if item_has_next>,</#if>
+// ${enumDesc}枚举
+export const ${enumNameAllUpper} = Enum({
+<#list enumItemList as item>
+	<#if item.enumItemNameAllUpper?matches('^[A-Za-z_$][A-Za-z0-9_$]*')>${item.enumItemNameAllUpper}<#else>'${item.enumItemNameAllUpper}'</#if>: { value: <#if item.enumItemCode?is_string>'${item.enumItemCode}'<#else>${item.enumItemCode}</#if>, label: '${item.enumItemDesc}' }<#if item_has_next>,</#if>
 </#list>
-]
-
-</#list>
+} as const)
