@@ -221,7 +221,8 @@ public class PreviewBuilder {
     }
 
     /**
-     * 多表预览：模板组与叶子路径只计算一次，逐表复用 {@link #renderLeafTemplates}
+     * 多表预览：模板组与叶子路径只计算一次，逐表复用 {@link #renderLeafTemplates}。
+     * 项目整体预览时表模板组可能未配置（如所有表产物统一由项目模板生成），此时跳过表段。
      */
     private List<TemplateContentVO> tableListPreview(ProjectEntity project, List<Long> tableIdList, List<Long> tableTemplateIdList) {
         LambdaQueryWrapper<TableEntity> wrapper = Wrappers.<TableEntity>lambdaQuery()
@@ -232,7 +233,10 @@ public class PreviewBuilder {
             return List.of();
         }
 
-        TemplateGroupEntity templateGroup = requireTemplateGroup(project, project.getTableTemplateGroupId(), "表模板组");
+        TemplateGroupEntity templateGroup = findTemplateGroup(project.getTableTemplateGroupId());
+        if (templateGroup == null) {
+            return List.of();
+        }
         Integer groupType = templateGroup.getType();
         List<TemplateVO> leaves = leafTemplates(templateGroup, tableTemplateIdList);
 
@@ -249,7 +253,7 @@ public class PreviewBuilder {
     /**
      * 多枚举预览：模板组与叶子路径只计算一次，逐枚举复用 {@link #renderLeafTemplates}。
      * 枚举查询必须走 enumList（JOIN 装配枚举项），通用 list 只查主表会导致枚举项缺失；
-     * 项目下无枚举时跳过枚举段，有枚举但未配置枚举模板组则报错，与多表预览保持一致。
+     * 项目下无枚举或未配置枚举模板组时跳过枚举段（如所有枚举统一由项目模板输出到单文件）。
      */
     private List<TemplateContentVO> enumListPreview(ProjectEntity project, List<Long> enumIdList, List<Long> enumTemplateIdList) {
         List<EnumEntity> enumList = enumService.enumList(project.getId(), enumIdList);
@@ -257,7 +261,10 @@ public class PreviewBuilder {
             return List.of();
         }
 
-        TemplateGroupEntity templateGroup = requireTemplateGroup(project, project.getEnumTemplateGroupId(), "枚举模板组");
+        TemplateGroupEntity templateGroup = findTemplateGroup(project.getEnumTemplateGroupId());
+        if (templateGroup == null) {
+            return List.of();
+        }
         Integer groupType = templateGroup.getType();
         List<TemplateVO> leaves = leafTemplates(templateGroup, enumTemplateIdList);
 
@@ -272,13 +279,24 @@ public class PreviewBuilder {
 
     /**
      * 加载模板组；未配置时按项目上下文抛出明确业务异常，
-     * 避免深入 selectById(null) 报出含糊错误或 NPE
+     * 避免深入 selectById(null) 报出含糊错误或 NPE。
+     * 用于单品预览（表/枚举）和项目模板等必须配置的场景。
      */
     private TemplateGroupEntity requireTemplateGroup(ProjectEntity project, Long templateGroupId, String label) {
         if (templateGroupId == null) {
             throw new BusinessException("项目[" + project.getProjectName() + "]未配置" + label);
         }
-        // 渲染链只用模板列表；属性数据由 DataModelBuilder 走 TemplateGroupPropertyDataService 另行取，这里不装配属性清单
+        return templateGroupService.getDetailById(TemplateGroupDetailQuery.of(templateGroupId, true, false));
+    }
+
+    /**
+     * 可选加载模板组；ID 为 null 时返回 null 而非抛异常。
+     * 用于项目整体预览中的表/枚举段——模板组未配置意味着该维度产物由项目模板统一生成，跳过即可。
+     */
+    private TemplateGroupEntity findTemplateGroup(Long templateGroupId) {
+        if (templateGroupId == null) {
+            return null;
+        }
         return templateGroupService.getDetailById(TemplateGroupDetailQuery.of(templateGroupId, true, false));
     }
 
