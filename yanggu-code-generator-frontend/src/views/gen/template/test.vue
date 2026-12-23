@@ -1,12 +1,7 @@
 <template>
 	<el-drawer v-model="testData.visible" size="100%" class="template-test-drawer" destroy-on-close :before-close="handleClose">
 		<template #header>
-			<el-link
-				type="primary"
-				class="el-drawer__title"
-				style="font-size: 16px"
-				underline="never"
-				@click="formInitHandle({ type: 'detail', id: testData.templateId })">
+			<el-link type="primary" class="el-drawer__title" style="font-size: 16px" underline="never" @click="formInitHandle({ type: 'detail', id: testData.templateId })">
 				{{ `模板测试（${testData.templateName}）` }}
 			</el-link>
 			<el-tree-select
@@ -18,9 +13,10 @@
 				:props="{ label: 'fileName' }"
 				filterable
 				style="width: 300px"
-				placeholder="请选择模板">
+				placeholder="请选择模板"
+			>
 				<template #default="{ data }">
-					<text-tooltip :title="data.fileName" max-width="100%"> </text-tooltip>
+					<text-tooltip :title="data.fileName" max-width="100%"></text-tooltip>
 				</template>
 			</el-tree-select>
 		</template>
@@ -32,13 +28,7 @@
 						<el-button :icon="Refresh" size="small" type="primary" :loading="loading" @click="refreshCascaderData()">刷新</el-button>
 					</el-tooltip>
 					<el-tooltip content="根据当前选择重新渲染模板" placement="top">
-						<el-button
-							:icon="Document"
-							size="small"
-							:disabled="isEmpty(testData.cascaderValue)"
-							@click="handleCascaderChange(testData.cascaderValue)">
-							渲染
-						</el-button>
+						<el-button :icon="Document" size="small" :disabled="isEmpty(testData.cascaderValue)" @click="handleCascaderChange(testData.cascaderValue)"> 渲染 </el-button>
 					</el-tooltip>
 				</el-row>
 				<el-row justify="center">
@@ -52,7 +42,8 @@
 						clearable
 						placeholder="请选择项目、表或者枚举"
 						style="width: 300px"
-						@change="handleCascaderChange">
+						@change="handleCascaderChange"
+					>
 						<template #default="{ data }">
 							<option-label :label="data.label" :desc="data.description"></option-label>
 						</template>
@@ -86,25 +77,14 @@
 												变量
 											</el-button>
 											<template v-if="testData.activeName === 'template'">
-												<el-button
-													:icon="Document"
-													size="small"
-													:disabled="isEmpty(testData.cascaderValue)"
-													@click="handleCascaderChange(testData.cascaderValue)">
+												<el-button :icon="Document" size="small" :disabled="isEmpty(testData.cascaderValue)" @click="handleCascaderChange(testData.cascaderValue)">
 													渲染
 												</el-button>
-												<el-button size="small" type="primary" :icon="Edit" :loading="loading" :disabled="!isEdit" @click="saveTemplateContent()">
-													保存
-												</el-button>
+												<el-button size="small" type="primary" :icon="Edit" :loading="loading" :disabled="!isEdit" @click="saveTemplateContent()"> 保存 </el-button>
 											</template>
 											<template v-else>
 												<el-tooltip content="复制代码" :disabled="copyCodeState.icon === Check" placement="top">
-													<el-button
-														size="small"
-														type="primary"
-														:icon="copyCodeState.icon"
-														:disabled="!testData.renderedTemplateContent"
-														@click="copyTemplateContent()">
+													<el-button size="small" type="primary" :icon="copyCodeState.icon" :disabled="!testData.renderedTemplateContent" @click="copyTemplateContent()">
 														{{ copyCodeState.text }}
 													</el-button>
 												</el-tooltip>
@@ -115,7 +95,8 @@
 														:disabled="isEmpty(testData.cascaderValue)"
 														type="success"
 														:loading="submitLoading"
-														@click="generatorHandler()">
+														@click="generatorHandler()"
+													>
 														{{ generatorState.text }}
 													</el-button>
 												</el-tooltip>
@@ -166,7 +147,8 @@
 			:template-path="testData.fullFilePath"
 			:template-type="testData.templateType"
 			:parent-id="testData.parentId"
-			:template-group-id="testData.templateGroupId"></gen-template-form>
+			:template-group-id="testData.templateGroupId"
+		></gen-template-form>
 	</el-drawer>
 </template>
 
@@ -237,12 +219,7 @@ const {
 	error: variableError,
 	loaded: variableCatalogLoaded,
 	load: loadVariableCatalog
-} = useVariableValueCatalog(
-	toRef(testData, 'templateGroupId'),
-	toRef(testData, 'templateGroupType'),
-	valueProjectId,
-	valueTestId
-)
+} = useVariableValueCatalog(toRef(testData, 'templateGroupId'), toRef(testData, 'templateGroupType'), valueProjectId, valueTestId)
 
 // 面板默认收起；总项数上到宿主 computed 后跳过了面板的 onErrorCaptured 边界，
 // 目录数据畸形时会在宿主 render 阶段抛错把整个抽屉带上，故失败时直接撤下徽标（与 tree-v2.vue 同款策略）
@@ -346,7 +323,7 @@ const init = async (templateGroupId: number, templateGroupType: number, template
 	resetInit()
 	valueProjectId.value = 0
 	valueTestId.value = 0
-	loadVariableCatalog()
+	await loadVariableCatalog()
 
 	// 获取模板详情数据
 	await setTemplateData()
@@ -367,6 +344,8 @@ watch(
 		await setTemplateData()
 		if (oldValue !== 0) {
 			testData.editTemplateContent = testData.originalTemplateContent
+			testData.renderedTemplateContent = ''
+			testData.activeName = 'template'
 		}
 	}
 )
