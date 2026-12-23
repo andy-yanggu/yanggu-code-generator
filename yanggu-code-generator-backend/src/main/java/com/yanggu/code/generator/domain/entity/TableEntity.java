@@ -115,13 +115,13 @@ public class TableEntity extends BaseEntity implements Serializable {
     /**
      * Entity基类ID
      */
-    @TableField(value = "entity_base_class_id")
+    @TableField(value = "entity_base_class_id", updateStrategy = ALWAYS)
     private Long entityBaseClassId;
 
     /**
      * VO基类ID
      */
-    @TableField(value = "vo_base_class_id")
+    @TableField(value = "vo_base_class_id", updateStrategy = ALWAYS)
     private Long voBaseClassId;
 
     /**
