@@ -275,8 +275,10 @@ const fields: CrudField[] = [
 	{ key: 'frontendPath', label: '前端路径', tooltip: "以 '/' 分隔", inForm: true },
 
 	// ====== 视图专属虚拟字段（不进表单，靠 index 落到目标视图的正确位置） ======
-	// 表格列：项目模板组名称（列表接口返回的关联名，表单里是 projectTemplateGroupId）
+	// 表格列：项目/表/枚举模板组名称（列表接口返回的关联名，表单里是对应的 xxxTemplateGroupId；表/枚举未配置时为空）
 	{ key: 'projectTemplateGroupName', label: '项目模板组', inTable: true, tableIndex: 6, table: { minWidth: 120 } },
+	{ key: 'tableTemplateGroupName', label: '表模板组', inTable: true, tableIndex: 7, table: { minWidth: 120 } },
+	{ key: 'enumTemplateGroupName', label: '枚举模板组', inTable: true, tableIndex: 8, table: { minWidth: 120 } },
 	// 查询字段：创建时间区间。后端契约字段 startTime / endTime，靠 rangeFields 拆数组；
 	// defaultTime 保证末日晚间记录不被后端 between(createTime, start, end) 漏掉
 	{

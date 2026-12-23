@@ -82,10 +82,22 @@ public class ProjectVO extends BaseVO implements Serializable {
     private Long tableTemplateGroupId;
 
     /**
+     * 表模板组名称
+     */
+    @Schema(description = "表模板组名称")
+    private String tableTemplateGroupName;
+
+    /**
      * 枚举模板组ID
      */
     @Schema(description = "枚举模板组ID")
     private Long enumTemplateGroupId;
+
+    /**
+     * 枚举模板组名称
+     */
+    @Schema(description = "枚举模板组名称")
+    private String enumTemplateGroupName;
 
     /**
      * 后端路径

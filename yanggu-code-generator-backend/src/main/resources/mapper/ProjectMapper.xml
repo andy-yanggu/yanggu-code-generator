@@ -81,10 +81,14 @@
     <select id="voPage" resultMap="projectVOMap">
         SELECT
             <include refid="allColumns"/>,
-            gtp.group_name AS project_template_group_name
+            gtp.group_name AS project_template_group_name,
+            gtt.group_name AS table_template_group_name,
+            gte.group_name AS enum_template_group_name
         FROM
             gen_project AS gp
         LEFT JOIN gen_template_group AS gtp ON gp.project_template_group_id = gtp.id AND gtp.is_delete = 0
+        LEFT JOIN gen_template_group AS gtt ON gp.table_template_group_id = gtt.id AND gtt.is_delete = 0
+        LEFT JOIN gen_template_group AS gte ON gp.enum_template_group_id = gte.id AND gte.is_delete = 0
         <where>
             gp.is_delete = 0
             <include refid="whereSQL"/>
@@ -97,10 +101,14 @@
     <select id="voList" resultMap="projectVOMap">
         SELECT
             <include refid="allColumns"/>,
-            gtp.group_name AS project_template_group_name
+            gtp.group_name AS project_template_group_name,
+            gtt.group_name AS table_template_group_name,
+            gte.group_name AS enum_template_group_name
         FROM
             gen_project AS gp
         LEFT JOIN gen_template_group AS gtp ON gp.project_template_group_id = gtp.id AND gtp.is_delete = 0
+        LEFT JOIN gen_template_group AS gtt ON gp.table_template_group_id = gtt.id AND gtt.is_delete = 0
+        LEFT JOIN gen_template_group AS gte ON gp.enum_template_group_id = gte.id AND gte.is_delete = 0
         <where>
             gp.is_delete = 0
             <include refid="whereSQL"/>
