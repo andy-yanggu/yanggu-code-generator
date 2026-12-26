@@ -1,11 +1,7 @@
 <template>
 	<el-tabs ref="tagWrapperRef" v-model="tagStore.activeTabPath" type="card" @tab-click="handleTabClick" @tab-remove="handleTabRemove">
 		<!-- 标签 -->
-		<el-tab-pane
-			v-for="tag in tagStore.tagList"
-			:key="tag.fullPath"
-			:name="tag.fullPath"
-			:closable="!tag.pinned && (tag.fullPath != defaultMenu || tagStore.tagLength > 1)">
+		<el-tab-pane v-for="tag in tagStore.tagList" :key="tag.fullPath" :name="tag.fullPath" :closable="!tag.pinned && (tag.fullPath != defaultMenu || tagStore.tagLength > 1)">
 			<template #label>
 				<icon-text-tooltip :enable-icon="systemSettingStore.tag.isOpenTagIcon" :icon="tag.icon" :title="tag.title"></icon-text-tooltip>
 				<!-- 固定标签显示 pin icon -->
@@ -14,30 +10,18 @@
 		</el-tab-pane>
 	</el-tabs>
 
-	<!-- 右键菜单 -->
-	<div v-if="tagMenuVisible" class="tag-context-menu" :style="menuPosition">
-		<tag-menu
-			:default-menu="defaultMenu"
-			:current-menu-tag="currentMenuTag"
-			:current-menu-tag-index="currentMenuTagIndex"
-			@close-current-tag="closeCurrentTag()"
-			@refresh-current-tag="refreshCurrentTag()"
-			@close-other-tags="closeOtherTags()"
-			@close-left-tag="closeLeftTag()"
-			@close-right-tag="closeRightTag()"
-			@close-all-tags="closeAllTags()"
-			@open-new-window="openNewWindow()"
-			@full-screen="fullScreen()"
-			@toggle-pin="togglePin(currentMenuTag)"></tag-menu>
-	</div>
+	<!-- 右键菜单：定位/显隐/关闭生命周期交给通用 ContextMenu，本组件只声明 items -->
+	<context-menu ref="tagMenuRef" :items="tagMenuItems"></context-menu>
 </template>
 
 <script setup lang="ts">
-import TagMenu from '@/layout/navbar/components/tag-menu.vue'
+import { Back, CloseBold, Refresh, Right } from '@element-plus/icons-vue'
 import Sortable from 'sortablejs'
 import { usePageRefresher } from '@/hooks'
 import { useAppStore, useCacheStore, useSystemSettingStore, useTagStore } from '@/store'
 import { NavbarTag } from '@/types'
+import ContextMenu from '@/components/context-menu/index.vue'
+import type { ContextMenuItem } from '@/components/context-menu/types'
 import IconTextTooltip from '@/components/icon-text-tooltip/index.vue'
 import { TabPaneName, TabsPaneContext } from 'element-plus'
 import { isEmpty, isNotBlank } from '@/utils/tool'
@@ -49,13 +33,7 @@ defineOptions({
 
 const route = useRoute()
 const router = useRouter()
-const tagMenuVisible = ref(false)
-const menuPosition = reactive({
-	left: '0px',
-	top: '0px'
-})
-const currentMenuTag = reactive({} as NavbarTag)
-const currentMenuTagIndex = ref(0)
+const tagMenuRef = ref<InstanceType<typeof ContextMenu> | null>(null)
 const appStore = useAppStore()
 const tagStore = useTagStore()
 const cacheStore = useCacheStore()
@@ -193,40 +171,66 @@ const onTabContextMenu = (e: MouseEvent) => {
 		return
 	}
 
-	showTagMenu(e, tagStore.tagList[index], index)
-}
-
-// 显示标签右键菜单
-const showTagMenu = (e: MouseEvent, tag: NavbarTag, index: number) => {
-	e.preventDefault()
-	Object.assign(currentMenuTag, tag)
-	currentMenuTagIndex.value = index
-
-	const x = e.clientX
-	const y = e.clientY
-
-	const menuWidth = 80
-	const menuHeight = 200
-	const windowWidth = window.innerWidth
-	const windowHeight = window.innerHeight
-
-	Object.assign(menuPosition, {
-		left: `${Math.min(x, windowWidth - menuWidth)}px`,
-		top: `${Math.min(y, windowHeight - menuHeight)}px`
-	})
-
-	tagMenuVisible.value = true
+	tagMenuRef.value?.open(e, { tag: tagStore.tagList[index], index })
 }
 
 useEventListener(tabNavEl, 'contextmenu', onTabContextMenu)
 
-// 关闭标签菜单
-const closeTagMenu = () => {
-	tagMenuVisible.value = false
-}
+// 右键菜单 target：同时携带 tag（动作输入）与全量列表 index（closeLeft/closeRight 用）
+type TagMenuTarget = { tag: NavbarTag; index: number }
 
-// 点击页面任意位置关闭右键菜单
-useEventListener(document, 'click', closeTagMenu)
+const tagMenuItems = computed<ContextMenuItem[]>(() => {
+	const unpinned = tagStore.tagList.filter(t => !t.pinned)
+	const unpinnedLength = unpinned.length
+	const unpinnedIndexOf = (t: TagMenuTarget) => unpinned.findIndex(x => x.fullPath === t.tag.fullPath)
+	return [
+		{ key: 'refresh', label: '刷新页面', icon: Refresh, onClick: t => refreshCurrentTag(t.tag) },
+		{ key: 'openWindow', label: '打开窗口', icon: 'icon-new-window', onClick: t => openNewWindow(t.tag) },
+		{ key: 'fullscreen', label: '页面全屏', icon: 'icon-fullscreen', onClick: () => fullScreen() },
+		{
+			key: 'togglePin',
+			label: t => (t.tag.pinned ? '取消固定' : '固定页面'),
+			icon: (t: TagMenuTarget) => (t.tag.pinned ? 'icon-cancel-pin' : 'icon-pin'),
+			onClick: t => togglePin(t.tag)
+		},
+		{
+			key: 'closeCurrent',
+			label: '关闭当前',
+			icon: CloseBold,
+			dividerBefore: true,
+			visible: t => !t.tag.pinned && (t.tag.fullPath !== defaultMenu.value || unpinnedLength > 1),
+			onClick: t => closeCurrentTag(t.tag)
+		},
+		{
+			key: 'closeLeft',
+			label: '关闭左侧',
+			icon: Back,
+			visible: t => !t.tag.pinned && unpinnedIndexOf(t) > 0,
+			onClick: t => closeLeftTag(t)
+		},
+		{
+			key: 'closeRight',
+			label: '关闭右侧',
+			icon: Right,
+			visible: t => !t.tag.pinned && unpinnedIndexOf(t) < unpinnedLength - 1,
+			onClick: t => closeRightTag(t)
+		},
+		{
+			key: 'closeOther',
+			label: '关闭其他',
+			icon: 'icon-close-others',
+			visible: t => !t.tag.pinned && unpinnedLength > 1,
+			onClick: t => closeOtherTags(t.tag)
+		},
+		{
+			key: 'closeAll',
+			label: '关闭全部',
+			icon: 'icon-close-all',
+			visible: t => !t.tag.pinned && unpinnedLength > 1,
+			onClick: () => closeAllTags()
+		}
+	]
+})
 
 // 处理点击标签
 const handleTabClick = (tab: TabsPaneContext, _: Event) => {
@@ -322,76 +326,68 @@ const handleTabRemove = (fullPath: TabPaneName) => {
 	}
 }
 
-// 刷新当前标签页
-const refreshCurrentTag = async () => {
-	if (route.fullPath !== currentMenuTag.fullPath) {
+// 刷新当前标签页（菜单关闭由 ContextMenu 在点击时统一处理）
+const refreshCurrentTag = async (tag: NavbarTag) => {
+	if (route.fullPath !== tag.fullPath) {
 		try {
-			await router.push(currentMenuTag.fullPath)
+			await router.push(tag.fullPath)
 		} catch {
 			// 导航被取消或失败，不执行刷新
-			closeTagMenu()
 			return
 		}
 	}
 	refreshPage()
-	closeTagMenu()
 }
 
 // 关闭当前标签
-const closeCurrentTag = () => {
-	closeSingleTag(currentMenuTag)
-	closeTagMenu()
+const closeCurrentTag = (tag: NavbarTag) => {
+	closeSingleTag(tag)
 }
 
 // 关闭其他标签
-const closeOtherTags = () => {
-	const currentPath = currentMenuTag.fullPath
-	const deleteTags = tagStore.tagList.filter(tag => tag.fullPath !== currentPath)
+const closeOtherTags = (tag: NavbarTag) => {
+	const deleteTags = tagStore.tagList.filter(t => t.fullPath !== tag.fullPath)
 	closeTags(deleteTags)
-	router.push(currentPath)
-	closeTagMenu()
+	router.push(tag.fullPath)
 }
 
 // 关闭所有标签
 const closeAllTags = () => {
-	const deleteTags = tagStore.tagList.filter(tag => tag.fullPath !== defaultMenu.value)
+	const deleteTags = tagStore.tagList.filter(t => t.fullPath !== defaultMenu.value)
 
 	closeTags(deleteTags)
 
 	if (route.fullPath !== defaultMenu.value) {
 		router.push(defaultMenu.value)
 	}
-
-	closeTagMenu()
 }
 
 // 关闭左侧标签
-const closeLeftTag = () => {
-	const deleteTags = tagStore.tagList.filter((_, index) => index < currentMenuTagIndex.value)
+const closeLeftTag = (t: TagMenuTarget) => {
+	const deleteTags = tagStore.tagList.filter((_, index) => index < t.index)
 
 	closeTags(deleteTags)
 
 	// 如果当前激活页被关了，切换到右测标签
 	if (!tagStore.tagList.some(tag => tag.fullPath === route.fullPath)) {
-		router.push(currentMenuTag.fullPath)
+		router.push(t.tag.fullPath)
 	}
 }
 
 // 关闭右侧标签
-const closeRightTag = () => {
-	const deleteTags = tagStore.tagList.filter((_, index) => index > currentMenuTagIndex.value)
+const closeRightTag = (t: TagMenuTarget) => {
+	const deleteTags = tagStore.tagList.filter((_, index) => index > t.index)
 
 	closeTags(deleteTags)
 
 	if (!tagStore.tagList.some(tag => tag.fullPath === route.fullPath)) {
-		router.push(currentMenuTag.fullPath)
+		router.push(t.tag.fullPath)
 	}
-	closeTagMenu()
 }
 
 // 打开新窗口
-const openNewWindow = () => {
-	const resolve = router.resolve(currentMenuTag.fullPath)
+const openNewWindow = (tag: NavbarTag) => {
+	const resolve = router.resolve(tag.fullPath)
 	// 构造完整 URL
 	const fullUrl = window.location.origin + resolve.href
 	window.open(fullUrl, '_blank')
@@ -436,16 +432,5 @@ const { refreshPage } = usePageRefresher()
 .pin-icon:hover {
 	color: var(--el-bg-color, #ffffff);
 	background-color: var(--el-text-color-secondary, rgba(168, 171, 178, 0.96));
-}
-
-.tag-context-menu {
-	position: fixed;
-	align-items: center;
-	background: var(--el-bg-color-overlay, #ffffff);
-	border: 1px solid var(--el-border-color-light, #e4e7ed);
-	border-radius: 8px;
-	box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
-	z-index: 1000;
-	min-width: 100px;
 }
 </style>
