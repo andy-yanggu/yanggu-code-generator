@@ -1,7 +1,7 @@
 <template>
 	<el-container v-if="state.tabList.length > 0" style="height: 100%">
 		<!-- 头部操作区域 -->
-		<el-header style="display: flex; flex-direction: column; padding: 0 5px 5px 5px; margin-bottom: 10px">
+		<el-header style="display: flex; flex-direction: column; padding: 0 5px 5px 5px; margin-bottom: 15px">
 			<el-row class="head-row">
 				<el-col class="path-col">
 					<text-tooltip :title="`路径：${fullFilePath}`" :tooltip-content="fullFilePath" max-width="100%"></text-tooltip>
@@ -29,7 +29,7 @@
 					</el-tooltip>
 				</el-col>
 			</el-row>
-			<el-divider style="margin: 5px 0"></el-divider>
+			<el-divider style="margin: 5px 0 0"></el-divider>
 			<el-tabs ref="tabsRef" v-model="state.activeItemId" tab-position="top" type="card" @tab-click="handleTabClick" @tab-remove="handleTabRemove">
 				<el-tab-pane v-for="tabItem in state.tabList" :key="tabItem.id" :name="tabItem.id" closable>
 					<template #label>
@@ -280,7 +280,7 @@ defineExpose({
 }
 /* 路径与按钮各占一侧，不再用 :span 切宽度 */
 .head-row {
-	margin-bottom: 5px;
+	margin-bottom: 10px;
 	align-items: center;
 }
 
@@ -307,7 +307,6 @@ defineExpose({
 
 /* 只写上下两侧：EP 的 is-closable:hover 靠改 padding-left/right 给关闭按钮腾位置，写成 shorthand 会因同权重+后置而把它盖掉 */
 :deep(.el-tabs--card > .el-tabs__header .el-tabs__item) {
-	height: auto;
 	/* 上侧比下侧多 1px：脏文件红点用 translateY(-50%) 挂在标签上沿之外，而 nav-wrap 是 overflow: hidden，全 0 会裁掉红点顶部 0.8px */
 	padding-top: 3px;
 	padding-bottom: 2px;
