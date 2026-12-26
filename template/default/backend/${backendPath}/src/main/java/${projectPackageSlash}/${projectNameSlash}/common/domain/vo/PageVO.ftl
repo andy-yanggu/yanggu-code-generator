@@ -2,7 +2,9 @@ package ${projectPackage}.${projectNameDot}.common.domain.vo;
 
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
+<#if projectTemplatePropertyData['enableKnife4j']>
 import io.swagger.v3.oas.annotations.media.Schema;
+</#if>
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
@@ -17,7 +19,9 @@ import java.util.List;
  */
 @Data
 @NoArgsConstructor
+<#if projectTemplatePropertyData['enableKnife4j']>
 @Schema(description = "分页数据封装")
+</#if>
 public class PageVO<T> implements Serializable {
 
     @Serial
@@ -26,25 +30,33 @@ public class PageVO<T> implements Serializable {
     /**
      * 当前页码
      */
+    <#if projectTemplatePropertyData['enableKnife4j']>
     @Schema(description = "当前页码")
+    </#if>
     private Long pageNum;
 
     /**
      * 每页显示条数
      */
+    <#if projectTemplatePropertyData['enableKnife4j']>
     @Schema(description = "每页显示条数")
+    </#if>
     private Long pageSize;
 
     /**
      * 分页数据
      */
+    <#if projectTemplatePropertyData['enableKnife4j']>
     @Schema(description = "分页数据")
+    </#if>
     private List<T> records;
 
     /**
      * 总记录数
      */
+    <#if projectTemplatePropertyData['enableKnife4j']>
     @Schema(description = "总记录数")
+    </#if>
     private Long total;
 
     /**

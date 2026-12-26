@@ -1,7 +1,9 @@
 package ${projectPackage}.${projectNameDot}.common.domain.query;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+<#if projectTemplatePropertyData['enableKnife4j']>
 import io.swagger.v3.oas.annotations.media.Schema;
+</#if>
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import lombok.Data;
@@ -15,7 +17,9 @@ import java.util.List;
  * <p>仅承载查询条件与分页参数，不承载分页结果；分页结果容器由 {@link #toPage()} 产出，返回值统一封装为PageVO</p>
  */
 @Data
+<#if projectTemplatePropertyData['enableKnife4j']>
 @Schema(description = "分页查询参数基类")
+</#if>
 public class PageQuery implements Serializable {
 
     @Serial
@@ -29,14 +33,18 @@ public class PageQuery implements Serializable {
     /**
      * 当前页码
      */
+    <#if projectTemplatePropertyData['enableKnife4j']>
     @Schema(description = "当前页码", defaultValue = "1")
+    </#if>
     @Min(value = 1, message = "当前页码不能小于1")
     private Long pageNum = 1L;
 
     /**
      * 每页大小
      */
+    <#if projectTemplatePropertyData['enableKnife4j']>
     @Schema(description = "每页大小", defaultValue = "10")
+    </#if>
     @Min(value = 1, message = "每页大小不能小于1")
     @Max(value = MAX_PAGE_SIZE, message = "每页大小不能超过" + MAX_PAGE_SIZE)
     private Long pageSize = 10L;
@@ -44,7 +52,9 @@ public class PageQuery implements Serializable {
     /**
      * 排序字段列表，默认按updateTime和id降序
      */
+    <#if projectTemplatePropertyData['enableKnife4j']>
     @Schema(description = "排序字段列表，默认按updateTime和id降序")
+    </#if>
     private List<OrderItemQuery> orderItemList = OrderItemQuery.descs("updateTime", "id");
 
     /**

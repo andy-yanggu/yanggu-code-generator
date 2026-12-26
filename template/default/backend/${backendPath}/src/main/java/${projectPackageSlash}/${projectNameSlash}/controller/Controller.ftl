@@ -2,10 +2,12 @@ package ${projectPackage}.${projectNameDot}.controller;
 
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.NotEmpty;
+<#if projectTemplatePropertyData['enableKnife4j']>
 import com.github.xiaoymin.knife4j.annotations.ApiOperationSupport;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Parameter;
+</#if>
 import ${projectPackage}.${projectNameDot}.common.domain.vo.PageVO;
 import ${projectPackage}.${projectNameDot}.common.validation.group.InsertGroup;
 import ${projectPackage}.${projectNameDot}.common.validation.group.UpdateGroup;
@@ -21,8 +23,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
 <#if hasFunction(generatorFunction, 6)>
 import org.springframework.web.multipart.MultipartFile;
+<#if projectTemplatePropertyData['enableKnife4j']>
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.media.Schema;
+</#if>
 </#if>
 
 import java.util.List;
@@ -32,7 +36,9 @@ import java.util.List;
  */
 @Validated
 @RestController
+<#if projectTemplatePropertyData['enableKnife4j']>
 @Tag(name = "${tableComment}管理")
+</#if>
 @RequestMapping("/${functionName}")
 public class ${classNameUpper}Controller {
 
@@ -51,8 +57,10 @@ public class ${classNameUpper}Controller {
      * 新增${tableComment}
      */
     @PostMapping("/add")
+    <#if projectTemplatePropertyData['enableKnife4j']>
     @ApiOperationSupport(<#if author!?length gt 0>author = "${author}", </#if>order = 1)
     @Operation(summary = "新增${tableComment}")
+    </#if>
     public void add(@RequestBody @Validated(InsertGroup.class) ${classNameUpper}DTO dto) {
         ${className}Service.add(dto);
     }
@@ -63,8 +71,10 @@ public class ${classNameUpper}Controller {
      * 修改${tableComment}
      */
     @PutMapping("/update")
+    <#if projectTemplatePropertyData['enableKnife4j']>
     @ApiOperationSupport(<#if author!?length gt 0>author = "${author}", </#if>order = 2)
     @Operation(summary = "修改${tableComment}")
+    </#if>
     public void update(@RequestBody @Validated(UpdateGroup.class) ${classNameUpper}DTO dto) {
         ${className}Service.update(dto);
     }
@@ -86,9 +96,11 @@ public class ${classNameUpper}Controller {
      * @param id ${tableComment}ID
      */
     @DeleteMapping("/delete")
+    <#if projectTemplatePropertyData['enableKnife4j']>
     @ApiOperationSupport(<#if author!?length gt 0>author = "${author}", </#if>order = 3)
     @Operation(summary = "删除${tableComment}")
     @Parameter(name = "id", description = "${tableComment}ID", required = true)
+    </#if>
     public void delete(@RequestParam("id") @NotNull(message = "${tableComment}ID不能为空") ${primaryKeyType} id) {
         ${className}Service.delete(id);
     }
@@ -101,8 +113,10 @@ public class ${classNameUpper}Controller {
      * @param idList ${tableComment}ID列表
      */
     @DeleteMapping("/deleteList")
+    <#if projectTemplatePropertyData['enableKnife4j']>
     @ApiOperationSupport(<#if author!?length gt 0>author = "${author}", </#if>order = 4)
     @Operation(summary = "批量删除${tableComment}")
+    </#if>
     public void deleteList(@RequestBody @NotEmpty(message = "${tableComment}ID列表不能为空") List<${primaryKeyType}> idList) {
         ${className}Service.deleteList(idList);
     }
@@ -115,9 +129,11 @@ public class ${classNameUpper}Controller {
      * @param id ${tableComment}ID
      */
     @GetMapping("/detail")
+    <#if projectTemplatePropertyData['enableKnife4j']>
     @ApiOperationSupport(<#if author!?length gt 0>author = "${author}", </#if>order = 5)
     @Operation(summary = "${tableComment}详情")
     @Parameter(name = "id", description = "${tableComment}ID", required = true)
+    </#if>
     public ${classNameUpper}VO detail(@RequestParam("id") @NotNull(message = "${tableComment}ID不能为空") ${primaryKeyType} id) {
         return ${className}Service.detail(id);
     }
@@ -130,8 +146,10 @@ public class ${classNameUpper}Controller {
      * @param idList ${tableComment}ID列表
      */
     @PostMapping("/detailList")
+    <#if projectTemplatePropertyData['enableKnife4j']>
     @ApiOperationSupport(<#if author!?length gt 0>author = "${author}", </#if>order = 6)
     @Operation(summary = "${tableComment}详情列表")
+    </#if>
     public List<${classNameUpper}VO> detailList(@RequestBody @NotEmpty(message = "${tableComment}ID列表不能为空") List<${primaryKeyType}> idList) {
         return ${className}Service.detailList(idList);
     }
@@ -142,8 +160,10 @@ public class ${classNameUpper}Controller {
      * ${tableComment}分页
      */
     @PostMapping("/page")
+    <#if projectTemplatePropertyData['enableKnife4j']>
     @ApiOperationSupport(<#if author!?length gt 0>author = "${author}", </#if>order = 7)
     @Operation(summary = "${tableComment}分页")
+    </#if>
     public PageVO<${classNameUpper}VO> page(@RequestBody @Validated ${classNameUpper}Query query) {
         return ${className}Service.page(query);
     }
@@ -154,8 +174,10 @@ public class ${classNameUpper}Controller {
      * ${tableComment}列表
      */
     @PostMapping("/list")
+    <#if projectTemplatePropertyData['enableKnife4j']>
     @ApiOperationSupport(<#if author!?length gt 0>author = "${author}", </#if>order = 8)
     @Operation(summary = "${tableComment}列表")
+    </#if>
     public List<${classNameUpper}VO> list(@RequestBody @Validated ${classNameUpper}Query query) {
         return ${className}Service.list(query);
     }
@@ -168,10 +190,12 @@ public class ${classNameUpper}Controller {
      * @param file 文件
     */
     @PostMapping("/import")
+    <#if projectTemplatePropertyData['enableKnife4j']>
     @ApiOperationSupport(<#if author!?length gt 0>author = "${author}", </#if>order = 11)
     @Operation(summary = "导入${tableComment}")
     @Parameter(name = "file", description = "文件", in = ParameterIn.DEFAULT, required = true,
     schema = @Schema(name = "file", format = "binary"))
+    </#if>
     public void import(@RequestParam("file") MultipartFile file) throws Exception {
         ${className}Service.import(file);
     }
@@ -184,9 +208,11 @@ public class ${classNameUpper}Controller {
      * @param idList ${tableComment}ID列表
     */
     @GetMapping("/export")
+    <#if projectTemplatePropertyData['enableKnife4j']>
     @ApiOperationSupport(order = 12)
     @Operation(summary = "导出${tableComment}")
     @Parameter(name = "idList", description = "${tableComment}ID列表", required = true)
+    </#if>
     public ResponseEntity<byte[]> export(@RequestParam("idList") @NotEmpty(message = "${tableComment}ID列表不能为空") List<Long> idList) {
         return ${className}Service.export(idList);
     }

@@ -1,9 +1,13 @@
 package ${projectPackage}.${projectNameDot}.domain.vo;
 
+<#if projectTemplatePropertyData['enableKnife4j']>
 import io.swagger.v3.oas.annotations.media.Schema;
-import ${projectPackage}.${projectNameDot}.common.domain.vo.BaseVO;
+</#if>
 import lombok.Data;
+<#if voBaseClass??>
+import ${projectPackage}.${projectNameDot}.common.domain.vo.BaseVO;
 import lombok.EqualsAndHashCode;
+</#if>
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -15,8 +19,12 @@ import ${i!};
  * ${tableComment}VO实体类
  */
 @Data
+<#if projectTemplatePropertyData['enableKnife4j']>
 @Schema(description = "${tableComment}VO实体类")
+</#if>
+<#if voBaseClass??>
 @EqualsAndHashCode(callSuper = true)
+</#if>
 public class ${classNameUpper}VO<#if voBaseClass??> extends ${voBaseClass.className}</#if> implements Serializable {
 
 	@Serial
@@ -28,7 +36,9 @@ public class ${classNameUpper}VO<#if voBaseClass??> extends ${voBaseClass.classN
 	/**
 	 * ${field.fieldComment}
 	 */
+	<#if projectTemplatePropertyData['enableKnife4j']>
 	@Schema(description = "${field.fieldComment}")
+	</#if>
 	</#if>
 	<#if field.attrType == 'Date'>
 	</#if>

@@ -1,6 +1,8 @@
 package ${projectPackage}.${projectNameDot}.domain.query;
 
+<#if projectTemplatePropertyData['enableKnife4j']>
 import io.swagger.v3.oas.annotations.media.Schema;
+</#if>
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import ${projectPackage}.${projectNameDot}.common.domain.query.PageQuery;
@@ -30,7 +32,9 @@ import ${i!};
  * ${tableComment}查询实体类
  */
 @Data
+<#if projectTemplatePropertyData['enableKnife4j']>
 @Schema(description = "${tableComment}查询实体类")
+</#if>
 @EqualsAndHashCode(callSuper = true)
 public class ${classNameUpper}Query extends PageQuery implements Serializable {
 
@@ -42,7 +46,9 @@ public class ${classNameUpper}Query extends PageQuery implements Serializable {
     /**
      * ${field.fieldComment}
      */
+    <#if projectTemplatePropertyData['enableKnife4j']>
     @Schema(description = "${field.fieldComment}")
+    </#if>
     </#if>
     private ${field.attrType} ${field.attrName};
 
@@ -51,13 +57,17 @@ public class ${classNameUpper}Query extends PageQuery implements Serializable {
     /**
      * 开始时间
      */
+    <#if projectTemplatePropertyData['enableKnife4j']>
     @Schema(description = "开始时间")
+    </#if>
     private LocalDateTime startTime;
 
     /**
      * 结束时间
      */
+    <#if projectTemplatePropertyData['enableKnife4j']>
     @Schema(description = "结束时间")
+    </#if>
     private LocalDateTime endTime;
 
 </#if>
@@ -65,13 +75,17 @@ public class ${classNameUpper}Query extends PageQuery implements Serializable {
     /**
      * 开始日期
      */
+    <#if projectTemplatePropertyData['enableKnife4j']>
     @Schema(description = "开始日期")
+    </#if>
     private LocalDate startDate;
 
     /**
      * 结束日期
      */
+    <#if projectTemplatePropertyData['enableKnife4j']>
     @Schema(description = "结束日期")
+    </#if>
     private LocalDate endDate;
 
 </#if>
