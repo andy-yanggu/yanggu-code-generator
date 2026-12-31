@@ -4,7 +4,18 @@
 		<!-- 头部：标题沿用 EP 的 titleId/titleClass 保留默认样式与 aria 关联，右侧跟模板组类型标签（与列表页同一 dict-tag 出口） -->
 		<template #header="{ titleId, titleClass }">
 			<span :id="titleId" :class="[titleClass, 'drawer-title']">模板编辑（{{ templateGroupName }}）</span>
-			<dict-tag class="drawer-type-tag" :value="templateGroupType" :enum-obj="TEMPLATE_GROUP_TYPES"></dict-tag>
+			<!-- 类型标签是抽屉内唯一指示「当前是哪种模板组」的位置，组描述与该类型的操作前置一并挂这里，不再另开常驻说明面板 -->
+			<el-tooltip placement="bottom">
+				<template #content>
+					<div class="group-tooltip">
+						<span class="group-tooltip-title">本组描述</span>
+						{{ templateGroupDesc || '未填写，可在「模板组管理」页补充' }}
+						<span class="group-tooltip-title">操作前置</span>
+						{{ TYPE_GUIDE[templateGroupType] }}
+					</div>
+				</template>
+				<dict-tag class="drawer-type-tag" :value="templateGroupType" :enum-obj="TEMPLATE_GROUP_TYPES"></dict-tag>
+			</el-tooltip>
 		</template>
 		<el-splitter class="tree-splitter" style="height: 100%">
 			<!-- 左侧：树结构 -->
@@ -77,8 +88,19 @@ const props = defineProps({
 	templateGroupType: {
 		type: Number,
 		required: true
+	},
+	templateGroupDesc: {
+		type: String,
+		default: ''
 	}
 })
+
+// 三类模板组唯一的操作差异在试渲染前置：表/枚举的变量目录由测试数据派生，未选则为空（口径见 use-variable-value-catalog 的 needTestId）
+const TYPE_GUIDE: Record<number, string> = {
+	0: '试渲染时直接选项目即可运行',
+	1: '试渲染前需先选测试数据（表），否则变量目录为空',
+	2: '试渲染前需先选测试数据（枚举），否则变量目录为空'
+}
 
 // 核心状态：树/tab/激活项与所有状态动作都在此实例内，两个面板共享同一份对象引用
 const treeState = useTemplateTreeState(toRef(props, 'templateGroupId'))
@@ -245,5 +267,18 @@ defineExpose({
 	background: var(--el-bg-color-page);
 	margin: 0 !important;
 	padding: 20px;
+}
+
+/* 头部 tooltip 两段式：标题行与正文行交替，正文限宽避免长描述拉成一整行 */
+.group-tooltip {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	max-width: 360px;
+	line-height: 1.6;
+}
+.group-tooltip-title {
+	font-size: 11px;
+	opacity: 0.7;
 }
 </style>

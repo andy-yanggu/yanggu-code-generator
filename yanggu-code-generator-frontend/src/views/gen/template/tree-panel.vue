@@ -63,13 +63,23 @@
 					<template #empty>
 						<el-empty>
 							<template #description>
-								<div style="display: flex; flex-direction: column; align-items: center; justify-content: center">
+								<div class="tree-empty">
 									<el-row>
 										<el-text size="large" tag="b">暂无数据</el-text>
 									</el-row>
 									<el-row>
 										<el-text size="large" tag="b">请在空白处点击右键新建目录、模板文件或者二进制文件</el-text>
 									</el-row>
+									<el-divider class="guide-divider"></el-divider>
+									<div class="guide-block">
+										<el-text tag="b" size="small">树的操作</el-text>
+										<ul class="guide-list">
+											<li>拖拽节点改变所属目录，同级顺序由后端按类型与名称排定，拖拽不调整顺序</li>
+											<li>顶部输入框按目录名 / 文件名过滤整棵树，清空即恢复</li>
+											<li>悬停节点出现铅笔图标，点击可修改该节点</li>
+											<li>勾选节点后可用顶部「回滚」丢弃未保存改动、「删除」批量移除</li>
+										</ul>
+									</div>
 								</div>
 							</template>
 						</el-empty>
@@ -483,5 +493,33 @@ defineExpose({
 	width: 6px;
 	/* EP 默认带 1px 白边框，border-box 下红芯只剩 4px，深色浮层上还会露白圈，去掉保证实心 6px */
 	border: none;
+}
+/* 空态说明：主句下面挂一组树操作条目，条目限宽避免在窄面板里拉成超宽行 */
+.tree-empty {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+}
+
+.guide-divider {
+	width: 240px;
+	margin: 12px 0;
+}
+
+.guide-block {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	max-width: 460px;
+}
+
+.guide-list {
+	margin: 0;
+	padding-left: 18px;
+	font-size: 13px;
+	line-height: 1.9;
+	color: var(--el-text-color-secondary);
+	text-align: left;
 }
 </style>

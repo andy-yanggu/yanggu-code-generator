@@ -117,7 +117,7 @@
 								<!-- 主体内容（独立滚动） -->
 								<el-main class="main-scroll">
 									<el-scrollbar v-show="testData.activeName === 'template'">
-										<code-mirror ref="codeMirrorRef" v-model="testData.editTemplateContent" @keydown.ctrl.s.prevent="saveTemplateContent()"></code-mirror>
+										<code-mirror ref="codeMirrorRef" v-model="testData.editTemplateContent" @keydown.ctrl.s.prevent.stop="saveTemplateContent()"></code-mirror>
 									</el-scrollbar>
 									<el-scrollbar v-show="testData.activeName === 'render'">
 										<code-mirror v-model="testData.renderedTemplateContent" read-only></code-mirror>

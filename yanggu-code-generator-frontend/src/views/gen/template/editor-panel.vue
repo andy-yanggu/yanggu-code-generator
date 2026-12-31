@@ -1,5 +1,6 @@
 <template>
-	<el-container v-if="state.tabList.length > 0" style="height: 100%">
+	<!-- Ctrl+S 挂根容器而非 code-mirror：焦点落在 tab 名或头部按钮上时也能保存（左侧树面板不在本容器内，仍不拦截） -->
+	<el-container v-if="state.tabList.length > 0" style="height: 100%" @keydown.ctrl.s.prevent="handleSaveShortcut">
 		<!-- 头部操作区域 -->
 		<el-header style="display: flex; flex-direction: column; padding: 0 5px 5px 5px; margin-bottom: 15px">
 			<el-row class="head-row">
@@ -11,7 +12,14 @@
 						<el-button v-if="![0, 2].includes(activeTabItem.templateType)" size="small" type="warning" :icon="DocumentChecked" @click="testTemplateContent"> 测试 </el-button>
 					</el-tooltip>
 					<!-- 禁用态也照弹：实测 disabled 只抑制 click，mouseenter/mouseover 与 :hover 仍命中按钮本身，所以不必外层再包一个 span 去承载 tooltip -->
-					<el-tooltip :content="activeTabItem.isEdited ? '保存当前文件（Ctrl+S）' : '当前文件无改动'" placement="bottom">
+					<!-- 快捷键行只在可保存时出现：无改动时按了是 no-op，提示它反而误导 -->
+					<el-tooltip placement="bottom">
+						<template #content>
+							<div class="save-tooltip">
+								<span>{{ activeTabItem.isEdited ? '保存当前文件' : '当前文件无改动' }}</span>
+								<span v-if="activeTabItem.isEdited" class="save-tooltip-key">Ctrl + S</span>
+							</div>
+						</template>
 						<el-button :disabled="!activeTabItem.isEdited" size="small" type="primary" :icon="Edit" :loading="submitLoading" @click="saveTemplateContent"> 保存 </el-button>
 					</el-tooltip>
 					<!-- 文案说清行为边界：只翻 fullScreen 走 CSS 铺满，没走原生全屏，所以 ESC 退不掉 -->
@@ -57,7 +65,7 @@
 		<el-main style="padding: 5px; overflow: hidden">
 			<template v-if="activeTabItem.templateType === 1">
 				<el-scrollbar ref="codeScrollbarRef" style="height: 100%">
-					<code-mirror ref="codeMirrorRef" v-model="activeTabItem.templateContent!" @keydown.ctrl.s.prevent="saveTemplateContent()"></code-mirror>
+					<code-mirror ref="codeMirrorRef" v-model="activeTabItem.templateContent!"></code-mirror>
 				</el-scrollbar>
 			</template>
 			<template v-else-if="activeTabItem.templateType === 2">
@@ -73,8 +81,18 @@
 		</el-main>
 	</el-container>
 	<el-main v-else style="display: flex; flex-direction: column; height: 100%">
-		<div style="flex: 1; display: flex; align-items: center; justify-content: center">
+		<div class="editor-empty">
 			<el-text size="large" tag="b">请点击左侧的模板进行查看和修改</el-text>
+			<el-divider class="guide-divider"></el-divider>
+			<div class="guide-block">
+				<el-text tag="b" size="small">编辑区操作</el-text>
+				<ul class="guide-list">
+					<li>内容改动后右上角「保存」会亮起，按 Ctrl + S 或点按钮保存</li>
+					<li>只有「模板文件」能改内容和插入变量，目录与二进制文件只能查看</li>
+					<li>tab 可拖拽调序，右键菜单可回滚当前、关闭当前 / 其他 / 左侧 / 右侧 / 未改 / 全部</li>
+					<li>右侧「变量」面板列出可插入的 Freemarker 变量，点击即插到光标处</li>
+				</ul>
+			</div>
 		</div>
 	</el-main>
 </template>
@@ -135,6 +153,13 @@ const codeScrollbarRef = ref()
 const tabMenuRef = ref<InstanceType<typeof ContextMenu> | null>(null)
 // 带组件实例类型，让 vue-tsc 能校验 code-mirror 新暴露的 insertAtCursor 契约
 const codeMirrorRef = ref<InstanceType<typeof CodeMirror> | null>(null)
+
+// 快捷键保存：saveActive 只守了 isEdited 没守在途，容器级监听让连按更容易命中，故在此挡重复提单
+const handleSaveShortcut = () => {
+	if (!submitLoading.value) {
+		saveTemplateContent()
+	}
+}
 
 // 代码编辑区滚动到顶部（树节点滚动在 tree-panel 内各自处理）
 watch(
@@ -318,5 +343,46 @@ defineExpose({
 	top: 50%;
 	line-height: 1;
 	transform: translateY(-50%);
+}
+
+/* 空态说明：主句与条目同处一个居中列，条目限宽避免超宽行难读 */
+.editor-empty {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+}
+
+.guide-divider {
+	width: 280px;
+	margin: 14px 0;
+}
+
+.guide-block {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	max-width: 580px;
+}
+
+.guide-list {
+	margin: 0;
+	padding-left: 18px;
+	font-size: 13px;
+	line-height: 1.9;
+	color: var(--el-text-color-secondary);
+}
+
+/* tooltip 内容 teleport 到 body，但 slot 在本组件作用域编译，仍带 scoped 属性可直接命中；
+   EP tooltip 默认深底，压透明度而不是换灰字色 */
+.save-tooltip {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+.save-tooltip-key {
+	font-size: 11px;
+	opacity: 0.7;
 }
 </style>

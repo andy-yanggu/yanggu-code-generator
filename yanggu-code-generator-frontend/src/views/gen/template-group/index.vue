@@ -66,6 +66,7 @@
 			:template-group-id="currentTemplateGroup.id"
 			:template-group-name="currentTemplateGroup.groupName"
 			:template-group-type="currentTemplateGroup.type"
+			:template-group-desc="currentTemplateGroup.groupDesc"
 		></template-tree>
 
 		<!-- 属性管理弹窗 -->
@@ -177,7 +178,7 @@ const { tableHook, formHook } = useCrud<GenTemplateGroupEntity, GenTemplateGroup
 })
 
 // 子弹窗状态
-const currentTemplateGroup = reactive({ id: -1, groupName: '', type: -1 })
+const currentTemplateGroup = reactive({ id: -1, groupName: '', type: -1, groupDesc: '' })
 const treeUpdateRef = ref()
 const propertyRef = ref()
 
